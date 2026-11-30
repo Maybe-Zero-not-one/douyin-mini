@@ -24,8 +24,12 @@ const freePort = () => new Promise((res) => {
 });
 
 const USE = process.env.FX_PROFILE_USE;
-const profile = USE || path.join(os.tmpdir(), `douyin-mini-probe-${Date.now()}`);
-if (!USE) await fs.mkdir(profile, { recursive: true });
+// 固定路径：每次换新目录会让 Firefox 的 Profile Groups 多出一条「配置文件 N」，越跑越脏
+const profile = USE || path.join(os.tmpdir(), 'douyin-mini-run');
+if (!USE) {
+  await fs.rm(profile, { recursive: true, force: true }).catch(() => {});
+  await fs.mkdir(profile, { recursive: true });
+}
 
 if (!USE && PROFILE_SRC) {
   if (process.env.FX_PROFILE_FULL === '1') {

@@ -68,7 +68,25 @@ while (el && el !== nav && el.querySelectorAll('a[href]').length === 1) { mark(e
 
 ### 5. 备案文本长这样
 
-`2026 © 抖音京ICP备16016397号-3`。只匹配 `京ICP备` 会漏掉前面带年份与 © 的那几行，所以 `COMPLIANCE` 里补了 `/^©|版权/`，并按「包含」而不是「开头」匹配。
+`2026 © 抖音京ICP16397号-3`。只匹配 `京ICP备` 会漏掉前面带年份与 © 的那几行，所以 `COMPLIANCE` 里补了 `/^©|版权/`，并按「包含」而不是「开头」匹配。
+
+### 6. 每换一次临时 profile，Firefox 就多一条「配置文件 N」
+
+**现象**：跑了几轮真机测试后，`about:profiles` 里冒出「配置文件 3」「配置文件 4」…，头像随机，但目录早就不在了。
+
+**原因**：新版 Firefox 的 profile groups 会把每个用 `-profile <路径>` 指过去的新目录登记成一个独立配置组。脚本每跑一次就换一个带时间戳的目录，于是每跑一次就多一条记录。
+
+**改法**：测试统一用固定路径 `%TEMP%\douyin-mini-run`，启动前 `rm -rf` 再建。同一路径会被复用成同一条记录，最多脏一条。
+
+**清理**：`about:profiles` 里手动删那几条；或关掉 Firefox 后在 `%APPDATA%\Mozilla\Firefox\Profile Groups\*.sqlite` 的 `Profiles` 表里删 `path` 含 `Temp` 的行。
+
+### 7. 弹层播放器的测试点击会飘
+
+坐标点击（`input.performActions` + pointerMove）在卡片位置随内容变化或登录墙遮罩时会落空。改成页面内 JS：`document.elementFromPoint(x,y)` 上溯到 `[data-e2e="feed-item"]` 再 `.click()`，失败就换三个坐标重试。
+
+同理，`pointermove` 用 `window.dispatchEvent(new PointerEvent(...))` 派发比 CDP 鼠标更稳 —— 弹层遮罩下 CDP 的移动有时到不了 `window`。
+
+headless 默认拦自动播放，进度线会停在 `scaleX(0)`。测试里先 `video.muted = true; video.play()`，放不起来就只断言「挂上了」，不断言「在走」。
 
 ---
 

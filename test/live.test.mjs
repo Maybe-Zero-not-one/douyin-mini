@@ -42,7 +42,7 @@ async function withBrowser(fn) {
   // FX_PROFILE_SRC：从它复制 cookie/key/prefs 到临时 profile（更稳，避开 profile 内部状态）
   const useExisting = process.env.FX_PROFILE_USE;
   const copyFrom = process.env.FX_PROFILE_SRC;
-  const profile = useExisting || path.join(os.tmpdir(), `douyin-mini-prof-${Date.now()}`);
+  const profile = useExisting || path.join(os.tmpdir(), 'douyin-mini-run');
   const port = await freePort();
 
   if (useExisting) {
@@ -50,6 +50,8 @@ async function withBrowser(fn) {
       await fs.rm(path.join(profile, f), { recursive: true, force: true }).catch(() => {});
     }
   } else {
+    // 固定路径 + 每次清空：换新目录会让 Firefox 每次登记一条「配置文件 N」
+    await fs.rm(profile, { recursive: true, force: true }).catch(() => {});
     await fs.mkdir(profile, { recursive: true });
     if (copyFrom) {
       for (const f of ['cookies.sqlite', 'cookies.sqlite-wal', 'cookies.sqlite-shm', 'key4.db', 'prefs.js']) {
@@ -323,21 +325,27 @@ await withBrowser(async ({ call, ctx, logs }) => {
   } else {
     // 推荐页本来就是精选图文流；播放器藏在卡片点开的弹层里（?modal_id=…）
     await nav(call, ctx, 'https://www.douyin.com/jingxuan');
-    await sleep(4000);
-    await call('input.performActions', {
-      context: ctx,
-      actions: [{
-        type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' },
-        actions: [
-          { type: 'pointerMove', x: 320, y: 300, duration: 0 },
-          { type: 'pointerDown', button: 0 },
-          { type: 'pointerUp', button: 0 }
-        ]
-      }]
-    }).catch(() => {});
-    await call('input.releaseActions', { context: ctx }).catch(() => {});
+    await waitFor(call, ctx, `document.querySelectorAll('img').length > 5`, 20000);
 
-    const hasStage = await waitFor(call, ctx, `!!document.querySelector('.slider-video')`, 25000);
+    // 用 JS 点而不是鼠标坐标：卡片位置随窗口/内容变化，坐标点击会偶发落空
+    let opened = false;
+    for (const [x, y] of [[320, 300], [420, 360], [260, 430]]) {
+      const clicked = await evalJs(call, ctx, `(() => {
+        const el = document.elementFromPoint(${x}, ${y});
+        if (!el) return false;
+        let cur = el;
+        for (let i = 0; i < 8 && cur; i++) {
+          if (cur.getAttribute && cur.getAttribute('data-e2e') === 'feed-item') { cur.click(); return true; }
+          cur = cur.parentElement;
+        }
+        el.click();
+        return true;
+      })()`).catch(() => false);
+      if (!clicked) continue;
+      if (await waitFor(call, ctx, `!!document.querySelector('.slider-video')`, 12000)) { opened = true; break; }
+    }
+
+    const hasStage = opened || await waitFor(call, ctx, `!!document.querySelector('.slider-video')`, 5000);
     ok(hasStage, '点开卡片后出现播放器弹层（.slider-video）', '仍被登录墙挡住，或卡片位置变了');
 
     if (hasStage) {
@@ -358,6 +366,16 @@ await withBrowser(async ({ call, ctx, logs }) => {
       ok(Math.abs(stage.w - (stage.vw - 68)) <= 10,
         `画面铺满到 视口-68（${stage.w} / ${stage.vw}）`, JSON.stringify(stage));
 
+      // headless 会拦自动播放；静音后通常放行，放不起来就只断言"挂上了"、不断言"在走"
+      await evalJs(call, ctx, `(() => {
+        const v = document.querySelector('video');
+        if (!v) return false;
+        v.muted = true;
+        if (v.paused) v.play().catch(() => {});
+        return !v.paused;
+      })()`).catch(() => false);
+      await sleep(1500);
+
       const prog = await evalJs(call, ctx, `(() => {
         const p = document.querySelector('.dyj-progress');
         if (!p) return null;
@@ -366,30 +384,35 @@ await withBrowser(async ({ call, ctx, logs }) => {
       })()`);
       ok(!!prog && prog.display !== 'none', '影院档进度线挂上了', JSON.stringify(prog));
 
-      const t1 = prog && prog.tf;
-      await sleep(1200);
-      const t2 = await evalJs(call, ctx, `(() => {
-        const f = document.querySelector('.dyj-progress-fill');
-        return f ? getComputedStyle(f).transform : null;
-      })()`);
-      ok(t1 !== t2, '进度线在走（两次采样不同）', `${t1} → ${t2}`);
-
       const paused = await evalJs(call, ctx, `(() => { const v = document.querySelector('video'); return v ? v.paused : null; })()`);
-      await call('input.performActions', {
-        context: ctx,
-        actions: [{
-          type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' },
-          actions: [{ type: 'pointerMove', x: 700, y: 320, duration: 0 }]
-        }]
-      }).catch(() => {});
+
+      if (paused === false) {
+        const t1 = prog && prog.tf;
+        await sleep(1200);
+        const t2 = await evalJs(call, ctx, `(() => {
+          const f = document.querySelector('.dyj-progress-fill');
+          return f ? getComputedStyle(f).transform : null;
+        })()`);
+        ok(t1 !== t2, '进度线在走（两次采样不同）', `${t1} → ${t2}`);
+      } else {
+        console.log('  · 视频没播起来（headless 自动播放限制），跳过「进度递增」与「浮层收起」两条');
+      }
+
+      // 直接派发 pointermove：CDP 的鼠标移动在弹层遮罩下有时到不了 window
+      await evalJs(call, ctx, `(() => {
+        for (let i = 0; i < 3; i++) {
+          window.dispatchEvent(new PointerEvent('pointermove', {
+            pointerType: 'mouse', bubbles: true, clientX: 700 + i * 4, clientY: 320
+          }));
+        }
+        return true;
+      })()`).catch(() => {});
       await sleep(300);
       ok(await evalJs(call, ctx, `document.documentElement.classList.contains('dyj-ui-on')`), '鼠标移动 → dyj-ui-on 出现');
 
       if (paused === false) {
         await sleep(2600);
         ok(!await evalJs(call, ctx, `document.documentElement.classList.contains('dyj-ui-on')`), '静止 2 秒 → 浮层收起');
-      } else {
-        console.log('  · 视频处于暂停（headless 自动播放限制），按设计浮层不收起，跳过该断言');
       }
     }
   }

@@ -23,8 +23,9 @@ const freePort = () => new Promise((res) => {
   s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); });
 });
 
-const profile = path.join(os.tmpdir(), `douyin-mini-shot-${Date.now()}`);
+const profile = path.join(os.tmpdir(), 'douyin-mini-shot');
 const port = await freePort();
+await fs.rm(profile, { recursive: true, force: true }).catch(() => {});
 await fs.mkdir(profile, { recursive: true });
 await fs.mkdir(OUT, { recursive: true });
 
