@@ -78,7 +78,14 @@ while (el && el !== nav && el.querySelectorAll('a[href]').length === 1) { mark(e
 
 **改法**：测试统一用固定路径 `%TEMP%\douyin-mini-run`，启动前 `rm -rf` 再建。同一路径会被复用成同一条记录，最多脏一条。
 
-**清理**：`about:profiles` 里手动删那几条；或关掉 Firefox 后在 `%APPDATA%\Mozilla\Firefox\Profile Groups\*.sqlite` 的 `Profiles` 表里删 `path` 含 `Temp` 的行。
+**清理**：目录被删之后，`about:profiles` 里的删除面板会**空白**（它要读 profile 内容才知道占多少空间），点不动。这时只能在库里删：
+
+```powershell
+node test/profile-gc.mjs            # 先看命中哪几条（只匹配 path 含 douyin-mini-* 的）
+node test/profile-gc.mjs --apply    # 备份数据库后删除，并清掉残留 TEMP 目录
+```
+
+脚本只删 `path` 里带 `douyin-mini-probe` / `-run` / `-shot` / `-prof-` 的行，用户自己的 profile 一行都不碰；需要 Firefox 完全退出。
 
 ### 7. 弹层播放器的测试点击会飘
 
