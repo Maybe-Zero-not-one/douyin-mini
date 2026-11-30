@@ -1,0 +1,132 @@
+:root {
+  color-scheme: dark;
+  --bg: #161823;
+  --panel: #1f2130;
+  --line: #2c2f42;
+  --text: #e9eaf2;
+  --dim: #9aa0b4;
+  --accent: #fe2c55;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  width: 300px;
+  margin: 0;
+  padding: 12px 12px 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.5 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.head h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+.status {
+  color: var(--dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.status.on { color: #4ec9a0; }
+.status.off { color: #b0846a; }
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.modes button {
+  padding: 6px 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.modes button:hover { color: var(--text); }
+
+.modes button.active {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.group { margin-bottom: 10px; }
+
+.group h2 {
+  margin: 0 0 4px;
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .04em;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .04);
+  cursor: pointer;
+}
+
+.row:last-child { border-bottom: 0; }
+.row span { color: var(--text); }
+.row input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+
+.row select {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.foot button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.foot button:hover { border-color: var(--accent); }
+
+.hint { color: var(--dim); font-size: 10.5px; }

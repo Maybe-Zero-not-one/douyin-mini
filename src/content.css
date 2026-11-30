@@ -1,0 +1,216 @@
+/* 抖音精简 · 全部视觉规则
+ *
+ * 约定：运行时只在 <html> 上切类、给个别元素加 data-dyj-* 标记，不拼 style.cssText。
+ * 所以这份 CSS 是静态的，进包即生效，切换档位零重排。
+ *
+ * 类名：dyj-on 总开关 / dyj-mode-* 档位 / dyj-nav-* 导航 / dyj-topbar dyj-rail
+ *       dyj-overlay 浮层隐退 / dyj-progress 自绘进度线 / dyj-cmtop 评论顶部
+ *       dyj-ui-on 鼠标活动（浮层显示）/ dyj-cm 评论面板打开 / dyj-live 直播站
+ * 属性：data-dyj-nav-hide data-dyj-topbar-hide data-dyj-rail-hide data-dyj-cm-tab
+ *       data-dyj-product data-dyj-game data-dyj-footer data-dyj-mini data-dyj-live-hide
+ */
+
+/* ───────────── 1. 左侧导航 ───────────── */
+
+html.dyj-on.dyj-nav-hide #douyin-navigation {
+  display: none !important;
+}
+
+/* 抽屉：fixed 脱离 #dark 的 flex 流，主容器自动撑满（实测 #dark 是 row flex，
+   #douyin-navigation flex:0 0 160px、#douyin-right-container flex:1 1 auto）。
+   背景色 / 宽度由 main.js 实测写入变量，换主题也不会露底。 */
+html.dyj-on.dyj-nav-drawer #douyin-navigation {
+  position: fixed !important;
+  left: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  width: var(--dyj-nav-w, 160px) !important;
+  height: 100vh !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding-bottom: 14px;
+  z-index: 100 !important; /* 不能上到 2147483647：会盖住抖音自己的设置面板 */
+  background: var(--dyj-nav-bg, #161823) !important;
+  box-shadow: 2px 0 16px rgba(0, 0, 0, .45);
+  overflow-x: hidden;
+  overflow-y: auto;
+  transform: translateX(-100%);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform .22s cubic-bezier(.4, 0, .2, 1), opacity .2s ease, visibility .22s;
+}
+
+html.dyj-on.dyj-nav-drawer #douyin-navigation:hover,
+html.dyj-on.dyj-nav-drawer:has(.dyj-nav-zone:hover) #douyin-navigation {
+  transform: translateX(0);
+  opacity: 1;
+  visibility: visible;
+}
+
+/* 左缘 12px 热区：只负责"唤出"，看不见、点不到下面的东西 */
+.dyj-nav-zone {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  z-index: 99;
+  background: transparent;
+}
+
+#douyin-navigation [data-dyj-nav-hide] {
+  display: none !important;
+}
+
+/* ───────────── 2. 顶栏 ───────────── */
+
+/* 只隐入口，header 保留 56px 高度：
+   试过 top:-56 + height:100vh 把顶栏位置补回来，结果被播放卡片的 overflow:hidden 裁掉。 */
+html.dyj-on.dyj-topbar header [data-e2e="something-button"],
+html.dyj-on.dyj-topbar header [data-e2e="notice-entry"],
+html.dyj-on.dyj-topbar header [data-e2e="im-entry"],
+html.dyj-on.dyj-topbar header [data-dyj-topbar-hide] {
+  display: none !important;
+}
+
+/* 极简档：整条顶栏退场（鼠标一动就回来），不 display:none —— 高度要留住 */
+html.dyj-on.dyj-mode-zen header > * {
+  transition: opacity .2s ease !important;
+}
+html.dyj-on.dyj-mode-zen:not(.dyj-ui-on) header > * {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ───────────── 3. 互动栏 ───────────── */
+
+[data-dyj-rail-hide] {
+  display: none !important;
+}
+
+html.dyj-on.dyj-rail [data-e2e="video-player-digg"],
+html.dyj-on.dyj-rail [data-e2e="feed-comment-icon"],
+html.dyj-on.dyj-rail [data-e2e="video-player-collect"],
+html.dyj-on.dyj-rail [data-e2e="video-player-share"],
+html.dyj-on.dyj-rail [data-e2e="video-play-more"] {
+  transition: opacity .18s ease !important;
+}
+
+html.dyj-on.dyj-rail:not(.dyj-ui-on) [data-e2e="video-player-digg"],
+html.dyj-on.dyj-rail:not(.dyj-ui-on) [data-e2e="feed-comment-icon"],
+html.dyj-on.dyj-rail:not(.dyj-ui-on) [data-e2e="video-player-collect"],
+html.dyj-on.dyj-rail:not(.dyj-ui-on) [data-e2e="video-player-share"],
+html.dyj-on.dyj-rail:not(.dyj-ui-on) [data-e2e="video-play-more"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ───────────── 4. 浮层隐退 ───────────── */
+
+html.dyj-on.dyj-overlay .xgplayer-controls,
+html.dyj-on.dyj-overlay .douyin-player-controls,
+html.dyj-on.dyj-overlay .video-info-detail,
+html.dyj-on.dyj-overlay [data-dyj-ui] {
+  transition: opacity .18s ease !important;
+}
+
+html.dyj-on.dyj-overlay:not(.dyj-ui-on) .xgplayer-controls,
+html.dyj-on.dyj-overlay:not(.dyj-ui-on) .douyin-player-controls,
+html.dyj-on.dyj-overlay:not(.dyj-ui-on) .video-info-detail,
+html.dyj-on.dyj-overlay:not(.dyj-ui-on) [data-dyj-ui],
+html.dyj-on.dyj-overlay:not(.dyj-ui-on) [class*="recommend-tag"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* 评论面板是手动开关的，不参与自动隐退 */
+html.dyj-on:not(.dyj-ui-on) [data-e2e="comment-list"] {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+/* ───────────── 5. 自绘进度线 ───────────── */
+
+html.dyj-on.dyj-progress .dyj-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  z-index: 20;
+  pointer-events: none;
+  background: rgba(255, 255, 255, .14);
+  transition: opacity .18s ease;
+}
+
+html.dyj-on.dyj-progress .dyj-progress-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: var(--dyj-progress-color, #fe2c55);
+}
+
+/* 原生控制条可见时让位，避免两层进度 */
+html.dyj-on.dyj-progress.dyj-ui-on .dyj-progress {
+  opacity: 0;
+}
+
+/* 直播 / 拿不到 duration：整条隐藏，而不是停在 0 */
+html.dyj-on.dyj-progress .dyj-progress[data-dyj-unknown] {
+  display: none;
+}
+
+/* ───────────── 6. 评论区顶部 ───────────── */
+
+html.dyj-on.dyj-cmtop [data-dyj-cm-tab] {
+  display: none !important;
+}
+
+/* ───────────── 7. 推广 / 页脚 / 小窗 ───────────── */
+
+html.dyj-on [data-dyj-product],
+html.dyj-on [data-dyj-game],
+html.dyj-on [data-dyj-footer],
+html.dyj-on [data-dyj-ai],
+html.dyj-on [data-dyj-live-hide] {
+  display: none !important;
+}
+
+/* 直播预览小窗：作品滚动复用同一个容器放大成全屏直播间，所以只压透明、保留布局 */
+html.dyj-on [data-dyj-mini] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ───────────── 8. 铺满（影院 / 极简） ───────────── */
+
+/* 右侧留 68px 给抖音原生的上下切换箭头：拉满 100vw 会把互动栏推到最右缘、
+   和箭头完全重叠（实测两者都在 x≈1996）。--dyj-sx 由 main.js 实测写入。 */
+html.dyj-on.dyj-mode-theater:not(.dyj-cm) .slider-video,
+html.dyj-on.dyj-mode-zen:not(.dyj-cm) .slider-video {
+  width: calc(100vw - 68px) !important;
+  max-width: none !important;
+  left: calc(-1 * var(--dyj-sx, 0px)) !important;
+  border-radius: 0 !important;
+}
+
+html.dyj-on.dyj-mode-theater:not(.dyj-cm) [class*="basePlayerContainer"],
+html.dyj-on.dyj-mode-zen:not(.dyj-cm) [class*="basePlayerContainer"] {
+  width: calc(100vw - 68px) !important;
+  max-width: none !important;
+}
+
+/* 评论面板打开时取消铺满：铺满状态下抖音会按 100vw 的播放器右缘定位面板，面板出界 */
+html.dyj-on.dyj-cm .slider-video,
+html.dyj-on.dyj-cm [class*="basePlayerContainer"] {
+  width: auto !important;
+  max-width: none !important;
+  left: auto !important;
+}
+
+/* ───────────── 9. 直播站 ───────────── */
+
+html.dyj-on.dyj-live [data-dyj-live-hide] {
+  display: none !important;
+}

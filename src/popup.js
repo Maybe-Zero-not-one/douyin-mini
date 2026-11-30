@@ -1,0 +1,129 @@
+/**
+ * 工具栏弹窗：只做三件事 —— 读设置、画设置、把改动告诉当前页。
+ * 不放任何 DOM 逻辑；页面那边收不到消息（不在抖音、脚本未注入）就直接写 storage，
+ * 下次打开抖音时生效。
+ */
+(function () {
+  'use strict';
+
+  var S = window.DYJSettings;
+  var state = S.normalizeSettings(null);
+
+  var modesEl = document.getElementById('modes');
+  var statusEl = document.getElementById('status');
+  var navEl = document.getElementById('nav');
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('[data-flag]'));
+
+  var MODE_BUTTONS = [
+    ['off', '原样'],
+    ['lite', '轻简'],
+    ['theater', '影院'],
+    ['zen', '极简']
+  ];
+
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function render() {
+    modesEl.textContent = '';
+    MODE_BUTTONS.forEach(function (pair) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = pair[1];
+      b.dataset.mode = pair[0];
+      if (state.mode === pair[0]) b.classList.add('active');
+      b.addEventListener('click', function () { send({ mode: pair[0] }); });
+      modesEl.appendChild(b);
+    });
+
+    boxes.forEach(function (b) { b.checked = !!state[b.dataset.flag]; });
+    navEl.value = state.nav;
+
+    if (S.isCustom(state) && state.mode !== 'off') {
+      statusEl.classList.add('custom');
+    } else if (statusEl.classList.contains('custom')) {
+      statusEl.classList.remove('custom');
+    }
+  }
+
+  function activeTab() {
+    return browser.tabs.query({ active: true, currentWindow: true })
+      .then(function (tabs) { return tabs && tabs[0]; })
+      .catch(function () { return null; });
+  }
+
+  function send(patch) {
+    var next = S.normalizeSettings(Object.assign({}, state, patch));
+    if (Object.prototype.hasOwnProperty.call(patch, 'mode')) next = S.applyPreset(next, patch.mode);
+    state = next;
+    render();
+
+    activeTab().then(function (tab) {
+      if (!tab || tab.id == null) return writeStorage(next);
+      return browser.tabs.sendMessage(tab.id, { type: 'dyj:change', patch: patch })
+        .then(function (res) {
+          if (!res || !res.ok) writeStorage(next);
+        })
+        .catch(function () { writeStorage(next); });
+    });
+  }
+
+  function writeStorage(next) {
+    return browser.storage.local.set({ settings: next }).catch(function () { /* ignore */ });
+  }
+
+  function refreshStatus() {
+    return activeTab().then(function (tab) {
+      if (!tab || tab.id == null) { setStatus('没有活动标签', 'off'); return; }
+      return browser.tabs.sendMessage(tab.id, { type: 'dyj:status' })
+        .then(function (st) {
+          if (!st || !st.ok) { setStatus('当前页未生效', 'off'); return; }
+          state = S.normalizeSettings(st.state);
+          render();
+          setStatus(st.live ? '直播站 · 已生效' : '已生效', 'on');
+        })
+        .catch(function () { setStatus('当前页未生效', 'off'); });
+    });
+  }
+
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () {
+      var patch = {};
+      patch[b.dataset.flag] = b.checked;
+      send(patch);
+    });
+  });
+
+  navEl.addEventListener('change', function () { send({ nav: navEl.value }); });
+
+  document.getElementById('reset').addEventListener('click', function () {
+    state = S.normalizeSettings(S.DEFAULTS);
+    render();
+    activeTab().then(function (tab) {
+      if (tab && tab.id != null) {
+        browser.tabs.sendMessage(tab.id, { type: 'dyj:change', patch: state }).catch(function () { writeStorage(state); });
+      } else {
+        writeStorage(state);
+      }
+    });
+  });
+
+  browser.storage.local.get('settings').then(function (res) {
+    state = S.normalizeSettings(res && res.settings);
+    render();
+    refreshStatus();
+  }).catch(function () {
+    render();
+    setStatus('读取设置失败', 'off');
+  });
+
+  browser.storage.onChanged.addListener(function (changes, area) {
+    if (area !== 'local' || !changes.settings) return;
+    var incoming = S.normalizeSettings(changes.settings.newValue);
+    if (JSON.stringify(incoming) === JSON.stringify(state)) return;
+    state = incoming;
+    render();
+  });
+})();

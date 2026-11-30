@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>抖音精简</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="head">
+    <h1>抖音精简</h1>
+    <span id="status" class="status">检查中…</span>
+  </header>
+
+  <section class="modes" id="modes" role="group" aria-label="精简档位"></section>
+
+  <section class="group">
+    <h2>布局</h2>
+    <label class="row">
+      <span>左侧导航</span>
+      <select id="nav">
+        <option value="keep">保持原样</option>
+        <option value="drawer">收成抽屉</option>
+        <option value="hide">整条隐藏</option>
+      </select>
+    </label>
+    <label class="row"><span>精简顶栏</span><input type="checkbox" data-flag="topbar"></label>
+    <label class="row"><span>互动栏随鼠标隐退</span><input type="checkbox" data-flag="rail"></label>
+  </section>
+
+  <section class="group">
+    <h2>播放</h2>
+    <label class="row"><span>浮层自动隐退（2 秒）</span><input type="checkbox" data-flag="overlay"></label>
+    <label class="row"><span>底部进度细线</span><input type="checkbox" data-flag="progress"></label>
+    <label class="row"><span>详情页默认收起评论</span><input type="checkbox" data-flag="cmFold"></label>
+  </section>
+
+  <section class="group">
+    <h2>评论与直播</h2>
+    <label class="row"><span>收起评论面板顶部</span><input type="checkbox" data-flag="cmtop"></label>
+    <label class="row"><span>直播站净化</span><input type="checkbox" data-flag="live"></label>
+    <label class="row"><span>快捷键</span><input type="checkbox" data-flag="shortcut"></label>
+  </section>
+
+  <footer class="foot">
+    <button id="reset" type="button">恢复默认</button>
+    <span class="hint">Alt+Shift+Z 换档 · Alt+Shift+D 开关</span>
+  </footer>
+
+  <script src="settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

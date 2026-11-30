@@ -1,0 +1,114 @@
+# 抖音精简 · 实现细节
+
+> 写**为什么**，不复述代码。下一个会话打开这个文件，应该能直接接着改。
+
+## 要解决什么
+
+网页版抖音把界面做得很满：左侧导航挂着下载卡与备案、顶栏挤着充值/客户端/通知/消息/投稿、页脚一屏协议、商品卡与推广标签贴在画面上、播放控制条长期不消失。刷视频时视线一直被切碎。
+
+扩展只做减法，目标是把页面收成「一台播放器」，并且**任何时刻能一键回到原样**。
+
+---
+
+## 关键设计
+
+| 决定 | 放弃的方案 | 为什么 |
+| --- | --- | --- |
+| 三档 + 开关覆盖 | 二十个独立开关 | 日常只有一个决策：今天想多清静。开关只用来处理个别不满 |
+| 只加类 / 属性，不删节点 | 直接 `remove()` 节点 | 删节点会破坏抖音的滚动吸附与虚拟列表，表现就是「刷视频越来越卡」 |
+| 视觉全在 `content.css`，运行时只切类 | JS 拼 `style.cssText` | 切换档位零重排；改版导致类名失效时，最坏是不生效 |
+| 默认 `lite` | 默认 `theater` / `off` | 首装不赌播放器布局；lite 已经去掉了最吵的东西，升档是一次点击 |
+| 只观察导航 / 顶栏 / 播放卡片 | 观察整个 `body` 的 subtree | 抖音的 DOM 每秒都在变，整页观察等于给主线程加税 |
+| 导航按 `href` + 文案识别 | 按 `tab-*` 语义类名 | 2026-11-30 实测：导航项 class 已是 `RZuwF26I AbEFhGHq ALink-a`，`tab-*` 在当前版本不存在 |
+| 顶栏只藏入口，header 保留 56px | 藏掉整个 header 再上移补位 | 上移会被播放卡片的 `overflow:hidden` 裁掉，画面上下缺失 |
+| 互动栏 / 浮层用 `opacity` 隐退 | `display:none` | 不触发重排、不跳布局，鼠标一动能立刻回来 |
+| 直播预览小窗用 `opacity` | `display:none` | 容器会被复用放大成全屏直播间，删布局就再也量不到尺寸 |
+| 极简档不接管鼠标 | 接管单击暂停 / 双击点赞 | 与抖音原生手势冲突，收益低、维护成本高 |
+| 评论面板打开时取消铺满 | 一直铺满 | 铺满时抖音按 100vw 定位面板，面板会整个落到视口外（表现为「打不开评论」） |
+
+---
+
+## 踩过的坑
+
+### 1. 导航一个标记都没有（真机 0/27）
+
+**现象**：`live.test.mjs` 报 `nav 里共 27 个链接，一个都没标记`。
+
+**原因**：第一版把每个 `<a>` 向上归到「导航的直接子级」再判定。抖音的外层是一个包住全部入口的大容器，27 个链接合并成一行，那行的 `href` 恰好是 `/jingxuan` → 判定为主入口 → 整条保留。
+
+**改法**：每个 `<a>` 单独判定，标记直接打在 `<a>` 上；再向上吃「只包含这一个链接」的祖先（背景块、行间距）。遇到同层别的入口立刻停。
+
+```js
+while (el && el !== nav && el.querySelectorAll('a[href]').length === 1) { mark(el); el = el.parentElement; }
+```
+
+### 2. BiDi 的返回值是 RemoteValue，不是 JSON
+
+**现象**：真机断言「html 上有没有 dyj-on」全红，但页面截图看起来完全正常。
+
+**原因**：`script.evaluate` 返回 `{type:'object', value:[['cls', {type:'string', value:'…'}], …]}`。直接 `.value` 拿到的是「键值对数组」，`.cls` 永远是 `undefined`。
+
+**改法**：写一个 `unwrap()` 递归解包（`test/live.test.mjs` 里）。
+
+### 3. 顶栏延迟挂载 → 顶栏永远不被观察
+
+**现象**：第一轮真机，顶栏标记数 9；改完导航逻辑后变成 0，但单独查询又有值。
+
+**原因**：`DOMContentLoaded` 时 `#douyin-navigation` 已经在，`header` 还没被 React 挂上。第一版只观察「存在的目标」，header 从此永远不在观察列表里，只能碰巧被导航的 mutation 带着刷一次。
+
+**改法**：`installObserver(attempt)` —— 目标缺一个就 800ms 后重装，最多 6 次。
+
+### 4. 固定 `sleep` 会偶发假红
+
+**现象**：同样的代码，有时 9 个顶栏标记，有时 0。
+
+**原因**：抖音是 React 渲染，类名、导航、顶栏、播放器分几拍挂上。
+
+**改法**：测试里用 `waitFor()` 轮询条件（最多 20 秒），不要赌固定时长。
+
+### 5. 备案文本长这样
+
+`2026 © 抖音京ICP备16016397号-3`。只匹配 `京ICP备` 会漏掉前面带年份与 © 的那几行，所以 `COMPLIANCE` 里补了 `/^©|版权/`，并按「包含」而不是「开头」匹配。
+
+---
+
+## 已知限制
+
+- **播放器藏在弹层里**：登录后首页仍是 `/jingxuan` 图文流，`/?recommend=1` 也会被落在精选；真正的播放器只在点开卡片后的 `?modal_id=…` 弹层里（实测结构：`.dySwiperSlide > .sliderVideo > .playerContainer > .slider-video > .basePlayerContainer > .xg-video-container > video`）。所以 live 测试是「点卡片 → 等 `.slider-video`」这条路径。
+- 直播站只做界面净化，不碰播放器。
+- 直播间内页的礼物栏、榜单只按类名片段（`GiftTrayPlugin` / `GiftEffectPlugin`）与 `data-e2e` 标记；未登录时礼物栏高度为 0，验证不充分。
+- 左下角「游戏 XX」推广卡用「文本以『游戏』开头」识别，覆盖面未知。
+- 文案类的 AI 按钮（`isAiButton`）已经写好并测过，但 `main.js` 目前没调用 —— 位置靠几何判断，等看到真实结构再接。
+- 弹层播放器的宽度已经是 `视口 - 68`（给原生切换箭头留位），实测 1298 / 1366；如果哪天抖音把箭头去掉，这个留白会显得多余。
+- `icons` 已生成（详见下一节）；`design/amo-icon-512.png` 是 AMO 的 Add-on icon，**上架时要单独上传** —— 那是另一套系统，不从 xpi 读。
+
+## 图标是怎么来的
+
+源文件 `design/icon.svg`（48 视图框）：深色圆角底 + 左侧三条刻度（最下一条短一截，表示被砍掉的入口）+ 白色圆角播放三角 + 右上一点抖音红。
+
+生成链：
+
+```powershell
+node test/make-icons.mjs        # 起本机服务，打印端口
+# 浏览器打开 http://127.0.0.1:<端口>/，页面 canvas 渲染 512 后自动 POST 回来
+```
+
+服务收到后写 `design/amo-icon-512.png`，再用 Pillow（`C:\Users\27313\.dsh\dsh-runtimes\...\python.exe`）LANCZOS 降到 16/32/48/64/96/128 写进 `src/icons/`。
+
+两个细节：
+
+- **先出 512 再降采样**：直接让浏览器渲染 16px 会走 SVG 的快速缩放，边缘发毛。
+- **渲染页会回读左上角 alpha**：如果 SVG 不小心带了白底，输出会变成不透明方块而不自知，页面上会直接写出 `alpha=0`。
+
+## 实测记录（2026-12-01，登录态，Firefox 161）
+
+| 项目 | 实测 |
+| --- | --- |
+| 弹层播放器容器链 | `.dySwiperSlide > .sliderVideo > .playerContainer > .slider-video > .basePlayerContainer > .xg-video-container > video` |
+| 控制条类名 | `.xgplayer-controls.controls_permanent`、`.douyin-player-controls` |
+| 互动栏 e2e | `video-player-digg` / `feed-comment-icon` / `video-player-collect` / `video-player-share` / `video-play-more` |
+| 切换箭头 e2e | `video-switch-prev-arrow` / `video-switch-next-arrow` |
+| 影院档铺满 | 1298 / 1366（正好 视口 − 68） |
+| 进度线挂载点 | `.basePlayerContainer`，`transform: matrix(0.0064, 0, 0, 1, 0, 0)` 逐帧变化 |
+| 浮层 | 鼠标移动 → `dyj-ui-on`；静止 2 秒 → 移除（视频播放中） |
+| 评论面板 | 弹层打开时 `[data-e2e="comment-list"]` 不存在，默认就是收起的 |
