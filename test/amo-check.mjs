@@ -33,6 +33,7 @@ if (!rawArg) {
 const slug = decodeURIComponent(String(rawArg))
   .replace(/^.*\/addon\//, '')
   .replace(/[?#].*$/, '')
+  .replace(/\/(edit|versions|manage|analytics|files|api)(\/.*)?\/?$/, '')
   .replace(/\/+$/, '');
 if (!slug) { console.error('解析不出 slug'); process.exit(2); }
 
@@ -51,7 +52,7 @@ function curl(url) {
   });
 }
 
-const api = (s, tail = '') => `https://addons.mozilla.org/api/v5/addons/addon/${s}/${tail}`;
+const api = (s, tail = '') => `https://addons.mozilla.org/api/v5/addons/addon/${encodeURIComponent(s)}/${tail}`;
 
 async function probe() {
   const r = await curl(api(slug));
