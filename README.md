@@ -127,6 +127,19 @@ $env:FX_PROFILE_SRC="$env:LOCALAPPDATA\douyin-mini\fx-profile"; node test/live.t
 
 测试实例的 profile 固定在 `%LOCALAPPDATA%\douyin-mini\fx-run`，每次启动前清空；不会再往 `about:profiles` 里堆「配置文件 N」。
 
+### 日常调试走 dsh-firefox-bidi 插件（更省事）
+
+插件 3.1 起有 `fxb_extension_install / list / uninstall`，装扩展不用自己起实例：
+
+```text
+fxb_start({ profile: "C:\Users\<你>\AppData\Local\douyin-mini\fx-profile" })  # 带登录态
+fxb_extension_install({ path: "…\firefox-addons\douyin-mini\src" })
+fxb_open("https://www.douyin.com/jingxuan")
+fxb_eval("document.documentElement.className")   # 应含 dyj-on / dyj-mode-lite
+```
+
+`test/live.test.mjs` 保留自建实例那条路 —— 给没有 DSH 的环境用（clone 下来直接 `node test/live.test.mjs`）。
+
 ## License
 
 MIT

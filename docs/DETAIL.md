@@ -96,6 +96,21 @@ node test/profile-gc.mjs --apply    # 备份数据库后删除，并清掉残留
 
 脚本只删 `path` 里带 `douyin-mini-probe` / `-run` / `-shot` / `-prof-` 的行，用户自己的 profile 一行都不碰；需要 Firefox 完全退出。
 
+### 8. 现在日常验证交给 dsh-firefox-bidi 插件
+
+插件 3.1 补了 `fxb_extension_install / list / uninstall`（BiDi 的 `webExtension.install`），这条路比自建实例短：
+
+```text
+fxb_start({ profile: "%LOCALAPPDATA%\douyin-mini\fx-profile" })   # 复用扫码得到的登录态
+fxb_extension_install({ path: "…\douyin-mini\src" })              # 临时装，实例关了就没
+fxb_open("https://www.douyin.com/jingxuan")
+fxb_eval("document.documentElement.className")                    # dyj-on dyj-mode-lite
+```
+
+验证过的闭环：装 → 类出现（46 导航 + 8 顶栏标记）→ `Alt+Shift+Z` 切到 `dyj-mode-theater` → 卸 → 重新导航类消失。
+
+`test/live.test.mjs` 的自建实例保留，给没有 DSH 的环境（别人 clone 下来也能跑 29 条）；`fx-run` / `fx-shot` 两个临时目录已删，日常只留 `fx-profile`。
+
 ### 7. 弹层播放器的测试点击会飘
 
 坐标点击（`input.performActions` + pointerMove）在卡片位置随内容变化或登录墙遮罩时会落空。改成页面内 JS：`document.elementFromPoint(x,y)` 上溯到 `[data-e2e="feed-item"]` 再 `.click()`，失败就换三个坐标重试。
