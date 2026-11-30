@@ -18,7 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIREFOX = process.env.FX_BIN || 'D:\\Firefox\\firefox.exe';
-const PROFILE = process.env.DYJ_LOGIN_PROFILE || path.join(os.tmpdir(), 'douyin-mini-login');
+const PROFILE = process.env.DYJ_LOGIN_PROFILE
+  || path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'douyin-mini', 'fx-profile');
 const WAIT_MS = Number(process.env.DYJ_LOGIN_WAIT || 360000);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

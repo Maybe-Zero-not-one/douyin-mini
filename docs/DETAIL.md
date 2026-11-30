@@ -76,7 +76,16 @@ while (el && el !== nav && el.querySelectorAll('a[href]').length === 1) { mark(e
 
 **原因**：新版 Firefox 的 profile groups 会把每个用 `-profile <路径>` 指过去的新目录登记成一个独立配置组。脚本每跑一次就换一个带时间戳的目录，于是每跑一次就多一条记录。
 
-**改法**：测试统一用固定路径 `%TEMP%\douyin-mini-run`，启动前 `rm -rf` 再建。同一路径会被复用成同一条记录，最多脏一条。
+**改法**：测试统一用固定路径 `%LOCALAPPDATA%\douyin-mini\fx-run`，启动前 `rm -rf` 再建。同一路径会被复用成同一条记录，最多脏一条。
+
+**profile 都放哪：**
+
+| 用途 | 路径 | 会不会被清 |
+| --- | --- | --- |
+| 登录态（扫码一次，长期用） | `%LOCALAPPDATA%\douyin-mini\fx-profile` | 不动 |
+| 真机测试 | `%LOCALAPPDATA%\douyin-mini\fx-run` | 每次启动前清空 |
+| 截图 | `%LOCALAPPDATA%\douyin-mini\fx-shot` | 每次启动前清空 |
+| 你日常的 Firefox | `%APPDATA%\Mozilla\Firefox\Profiles\…` | 从不碰 |
 
 **清理**：目录被删之后，`about:profiles` 里的删除面板会**空白**（它要读 profile 内容才知道占多少空间），点不动。这时只能在库里删：
 

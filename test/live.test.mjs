@@ -42,7 +42,7 @@ async function withBrowser(fn) {
   // FX_PROFILE_SRC：从它复制 cookie/key/prefs 到临时 profile（更稳，避开 profile 内部状态）
   const useExisting = process.env.FX_PROFILE_USE;
   const copyFrom = process.env.FX_PROFILE_SRC;
-  const profile = useExisting || path.join(os.tmpdir(), 'douyin-mini-run');
+  const profile = useExisting || path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'douyin-mini', 'fx-run');
   const port = await freePort();
 
   if (useExisting) {

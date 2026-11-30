@@ -23,7 +23,7 @@ const freePort = () => new Promise((res) => {
   s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); });
 });
 
-const profile = path.join(os.tmpdir(), 'douyin-mini-shot');
+const profile = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'douyin-mini', 'fx-shot');
 const port = await freePort();
 await fs.rm(profile, { recursive: true, force: true }).catch(() => {});
 await fs.mkdir(profile, { recursive: true });

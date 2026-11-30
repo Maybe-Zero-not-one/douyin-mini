@@ -121,9 +121,11 @@ docs/
 登录态回归：
 
 ```powershell
-node test/login.mjs      # 弹一个窗口扫码，profile 存在 %TEMP%\douyin-mini-login
-$env:FX_PROFILE_SRC="$env:TEMP\douyin-mini-login"; node test/live.test.mjs
+node test/login.mjs      # 弹一个窗口扫码，profile 存在 %LOCALAPPDATA%\douyin-mini\fx-profile
+$env:FX_PROFILE_SRC="$env:LOCALAPPDATA\douyin-mini\fx-profile"; node test/live.test.mjs
 ```
+
+测试实例的 profile 固定在 `%LOCALAPPDATA%\douyin-mini\fx-run`，每次启动前清空；不会再往 `about:profiles` 里堆「配置文件 N」。
 
 ## License
 
