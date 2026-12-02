@@ -149,6 +149,31 @@ node test/make-icons.mjs        # 起本机服务，打印端口
 - **先出 512 再降采样**：直接让浏览器渲染 16px 会走 SVG 的快速缩放，边缘发毛。
 - **渲染页会回读左上角 alpha**：如果 SVG 不小心带了白底，输出会变成不透明方块而不自知，页面上会直接写出 `alpha=0`。
 
+## 版本记录
+
+### 0.1.1（2026-12-02）
+
+AMO 提交 0.1.0 时报两条警告，同一个矛盾的两面：
+
+```
+"strict_min_version" requires Firefox 128, which was released before version 140
+introduced support for "browser_specific_settings.gecko.data_collection_permissions".
+```
+
+`data_collection_permissions` 是 Firefox **140** 才认识的字段（Android 142），而最低版本声明的是 128 ——
+旧版本会忽略这个字段，但校验器认为声明与使用不一致。
+
+**改法**：按平台分开声明，桌面 `140.0`、Android `142.0`：
+
+```json
+"gecko": { "strict_min_version": "140.0", "data_collection_permissions": { "required": ["none"] } },
+"gecko_android": { "strict_min_version": "142.0" }
+```
+
+功能零变化。128–139 的用户装不上，但代码里最"新"的 API 是 `:has()`（121+），提到 140 没有实际损失。
+
+---
+
 ## 实测记录（2026-12-01，登录态，Firefox 161）
 
 | 项目 | 实测 |
