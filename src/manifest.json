@@ -1,11 +1,11 @@
 {
   "manifest_version": 2,
   "name": "抖音精简",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "把网页版抖音收成一台干净播放器：三档精简、浮层自动隐退、直播站净化",
   "browser_specific_settings": {
     "gecko": {
-      "id": "douyin-mini@fxb.local",
+      "id": "douyin-mini-local@fxb.local",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": ["none"]
