@@ -64,6 +64,15 @@ node test/build.mjs
 
 ---
 
+## 两条发布线
+
+| 线 | 包 | gecko.id | AMO 通道 |
+| --- | --- | --- | --- |
+| 公开 | `douyin-mini-<ver>.xpi` | `douyin-mini@fxb.local` | listed（商店可搜） |
+| 托管 | `douyin-mini-local-<ver>.xpi` | `douyin-mini-local@fxb.local` | unlisted（自己分发） |
+
+改代码只动 `src\`，`node test/build-both.mjs` 一次出两个包，版本号同源（都读 `src\manifest.json`）。
+
 ## 开发
 
 ```powershell
@@ -71,7 +80,9 @@ node test/static.test.mjs    # 静态检查：清单、引用、语法、占位�
 node test/rules.test.mjs     # 纯函数：导航识别、推广判定、档位归一化（<0.5 秒）
 node test/live.test.mjs      # 真 Firefox：一次性 profile 装扩展，开两个站点断言行为（~30 秒）
 node test/shots.mjs          # 出预览图到 design/（不是测试）
-node test/build.mjs          # 打包 → ..\_dist\douyin-mini-dist\
+node test/build.mjs          # 单包 → ..\_dist\douyin-mini-dist\
+node test/build-both.mjs     # 双线：公开 + 托管（local）两个包，版本同源
+node test/amo-download.mjs   # 用 AMO API key 拉已签名的托管包
 ```
 
 `live.test.mjs` 默认用 `D:\Firefox\firefox.exe`，可用 `FX_BIN` 覆盖。

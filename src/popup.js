@@ -96,6 +96,46 @@
     });
   });
 
+  var navGroup = document.getElementById('navGroup');
+  var navList = document.getElementById('navList');
+
+  function renderNav(items, keep) {
+    navList.textContent = '';
+    if (!items || !items.length) { navGroup.hidden = true; return; }
+    navGroup.hidden = false;
+    var selected = Array.isArray(keep) ? keep : [];
+    items.forEach(function (it) {
+      var label = document.createElement('label');
+      label.className = 'chip';
+      label.dataset.key = it.key;
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = selected.indexOf(it.key) >= 0;
+      cb.addEventListener('change', function () {
+        var next = [];
+        Array.prototype.forEach.call(navList.querySelectorAll('input[type="checkbox"]'), function (box) {
+          if (box.checked) next.push(box.parentElement.dataset.key);
+        });
+        send({ navKeep: next });
+      });
+      label.appendChild(cb);
+      label.appendChild(document.createTextNode(it.label));
+      navList.appendChild(label);
+    });
+  }
+
+  function loadNav() {
+    return activeTab().then(function (tab) {
+      if (!tab || tab.id == null) { navGroup.hidden = true; return; }
+      return browser.tabs.sendMessage(tab.id, { type: 'dyj:nav' })
+        .then(function (res) {
+          if (res && res.ok) renderNav(res.items, res.keep);
+          else navGroup.hidden = true;
+        })
+        .catch(function () { navGroup.hidden = true; });
+    });
+  }
+
   navEl.addEventListener('change', function () { send({ nav: navEl.value }); });
 
   document.getElementById('reset').addEventListener('click', function () {
@@ -114,9 +154,11 @@
     state = S.normalizeSettings(res && res.settings);
     render();
     refreshStatus();
+    loadNav();
   }).catch(function () {
     render();
     setStatus('读取设置失败', 'off');
+    loadNav();
   });
 
   browser.storage.onChanged.addListener(function (changes, area) {

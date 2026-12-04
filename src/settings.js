@@ -35,10 +35,14 @@
     cmtop: true,
     live: true,
     cmFold: true,
-    shortcut: true
+    shortcut: true,
+    navKeep: []
   };
 
   var LABELS = { off: '原样', lite: '轻简', theater: '影院', zen: '极简', custom: '自定义' };
+
+  /** 与 rules.js 的 NAV_ITEMS 对应；这里只用来校验用户勾选的值。 */
+  var NAV_KEYS = ['jingxuan', 'recommend', 'ai', 'follow', 'friend', 'mine', 'live', 'vs', 'series', 'microgame'];
 
   function bool(v, d) { return typeof v === 'boolean' ? v : d; }
 
@@ -54,6 +58,9 @@
       var fallback = Object.prototype.hasOwnProperty.call(preset, k) ? preset[k] : DEFAULTS[k];
       out[k] = bool(src[k], fallback);
     }
+    out.navKeep = Array.isArray(src.navKeep)
+      ? src.navKeep.filter(function (v) { return NAV_KEYS.indexOf(v) >= 0; })
+      : [];
     return out;
   }
 

@@ -107,6 +107,39 @@ body {
   font-size: 12px;
 }
 
+.chip input { accent-color: var(--accent); margin: 0; }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.chips label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chips label:has(input:checked) {
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.tip {
+  margin: 6px 0 0;
+  color: var(--dim);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
 .foot {
   display: flex;
   align-items: center;

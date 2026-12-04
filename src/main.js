@@ -71,9 +71,28 @@
 
     measure();
     scheduleMark();
+    syncNavZone();
 
     if (state.progress) startProgress();
     else stopProgress();
+  }
+
+  /**
+   * 抽屉的左缘热区。
+   * 之前只写了 CSS、没建元素 —— 影院档导航收进去以后，鼠标没有地方可以「唤出」，
+   * 表现就是"看不到抽屉"。这里补上真正的那 12px。
+   */
+  var navZone = null;
+  function syncNavZone() {
+    var need = state.mode !== 'off' && state.nav === 'drawer';
+    if (need && !navZone) {
+      navZone = document.createElement('div');
+      navZone.className = 'dyj-nav-zone';
+      document.body.appendChild(navZone);
+    } else if (!need && navZone) {
+      navZone.remove();
+      navZone = null;
+    }
   }
 
   /** 实测写入 CSS 变量：抽屉宽度 / 铺满时的横向补偿。 */
@@ -141,7 +160,7 @@
     var rows = anchors.map(function (a) {
       return { text: txt(a), href: a.getAttribute('href') || '' };
     });
-    var hide = R.planNavHide(rows);
+    var hide = R.planNavHide(rows, { keep: state.navKeep });
     var hideSet = Object.create(null);
     hide.forEach(function (i) { hideSet[i] = true; });
 
@@ -169,6 +188,15 @@
       }
       attr(row, 'data-dyj-nav-hide', true);
     });
+
+    // 侧栏最顶上的品牌 logo：<a> 直接子级、文本为空、指回 /jingxuan。
+    // 它会被 matchNavItem 当成「精选」主入口保留，所以单独判一次。
+    Array.prototype.forEach.call(nav.children, function (child) {
+      if (String(child.tagName).toUpperCase() !== 'A') return;
+      if (txt(child)) return;
+      if (!/jingxuan/.test(child.getAttribute('href') || '')) return;
+      attr(child, 'data-dyj-nav-hide', true);
+    });
   }
 
   /** 顶栏：只隐"入口"，搜索与登录永远留。 */
@@ -179,6 +207,19 @@
       var kind = R.topbarKind(txt(el), el.getAttribute('href') || '');
       if (!kind || kind === 'search' || kind === 'login') return;
       attr(el, 'data-dyj-topbar-hide', true);
+    });
+
+    // 「壁纸」这类运营位挂在 PACE-ISLAND 里：没有 data-e2e、文本是叶子。
+    // 按文案认，再上溯到 pace-island 整块收起 —— 只隐文案节点会留一块空白。
+    qa('*', hdr).forEach(function (el) {
+      if (el.children.length) return;
+      if (!R.isWallpaperText(txt(el))) return;
+      var row = el;
+      for (var i = 0; i < 6 && row.parentElement; i++) {
+        if (String(row.tagName).toLowerCase() === 'pace-island') break;
+        row = row.parentElement;
+      }
+      attr(row, 'data-dyj-topbar-hide', true);
     });
   }
 
@@ -444,6 +485,24 @@
         if (msg.type === 'dyj:change' && msg.patch && typeof msg.patch === 'object') {
           change(msg.patch);
           return Promise.resolve({ ok: true, mode: state.mode });
+        }
+        if (msg.type === 'dyj:nav') {
+          var nav = q('#douyin-navigation');
+          var items = [];
+          var seenKeys = Object.create(null);
+          if (nav) {
+            qa('a[href]', nav).forEach(function (a) {
+              var key = R.matchNavItem({ text: txt(a), href: a.getAttribute('href') || '' });
+              if (!key || seenKeys[key]) return;
+              seenKeys[key] = true;
+              var label = key;
+              for (var i = 0; i < R.NAV_ITEMS.length; i++) {
+                if (R.NAV_ITEMS[i].key === key) { label = R.NAV_ITEMS[i].label; break; }
+              }
+              items.push({ key: key, label: label });
+            });
+          }
+          return Promise.resolve({ ok: true, items: items, keep: state.navKeep });
         }
         return undefined;
       });

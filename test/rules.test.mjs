@@ -96,6 +96,12 @@ eq(hidden.slice().sort((a, b) => a - b), [1, 2, 3, 4, 5, 7], '导航：AI/下载
 eq(R.planNavHide(navRows, { keepAi: true }).indexOf(1), -1, 'keepAi 时保留 AI 入口');
 eq(R.planNavHide([]), [], '空导航 → 什么都不动');
 
+// 用户勾选"只留精选和推荐"：其余主入口也要隐掉
+const keepOnly = R.planNavHide(navRows, { keep: ['jingxuan', 'recommend'] });
+eq(keepOnly.slice().sort((a, b) => a - b), [1, 2, 3, 4, 5, 7], 'keep 模式：只留勾选的，其余全隐');
+eq(R.planNavHide(navRows, { keep: [] }), [1, 2, 3, 4, 5, 7], 'keep 为空数组时回到默认策略');
+eq(R.planNavHide(navRows, { keep: ['jingxuan'] }).indexOf(0), -1, 'keep 里的入口保留');
+
 // ── 推广与备案文案 ───────────────────────────────────────────
 ok(R.isPromoText('下载 APP'), '识别「下载 APP」');
 ok(R.isPromoText('充钻石'), '识别「充钻石」');

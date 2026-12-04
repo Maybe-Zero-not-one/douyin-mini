@@ -102,21 +102,29 @@
   /**
    * 导航要隐哪些行。
    * rows: [{ text, href }]，返回下标数组。
-   * 规则：认得出的主入口全留（AI 例外）；认不出但像推广/备案的隐；其余一律不动。
+   * opts.keep：用户勾选要保留的入口 key 列表。非空时"只留这些"，其余全隐；
+   * 空数组则回到默认策略（AI 隐、推广与备案隐、其余保留）。
    */
   function planNavHide(rows, opts) {
     var list = Array.isArray(rows) ? rows : [];
     var keepAi = !!(opts && opts.keepAi);
+    var keep = (opts && Array.isArray(opts.keep) && opts.keep.length) ? opts.keep : null;
     var hide = [];
     for (var i = 0; i < list.length; i++) {
       var row = list[i] || {};
       var t = text(row.text);
       var href = String(row.href || '');
       var key = matchNavItem({ text: t, href: href });
+
+      if (!key) {
+        if (isCompliance(t) || isPromoText(t)) hide.push(i);
+        continue;
+      }
+      if (keep) {
+        if (keep.indexOf(key) < 0) hide.push(i);
+        continue;
+      }
       if (key === 'ai' && !keepAi) { hide.push(i); continue; }
-      if (key) continue;
-      if (!t && !href) continue;
-      if (isCompliance(t) || isPromoText(t)) hide.push(i);
     }
     return hide;
   }
@@ -154,6 +162,12 @@
     return !!t && t.length <= 12 && AI_TEXT.test(t);
   }
 
+  /** 顶栏运营位里的「壁纸」入口：文本是叶子，挂在 PACE-ISLAND 里。 */
+  function isWallpaperText(v) {
+    var t = text(v);
+    return t === '壁纸' || t === '壁纸壁纸';
+  }
+
   g.DYJRules = {
     NAV_ITEMS: NAV_ITEMS,
     RAIL: RAIL,
@@ -164,6 +178,7 @@
     topbarKind: topbarKind,
     commentTabKind: commentTabKind,
     railKind: railKind,
-    isAiButton: isAiButton
+    isAiButton: isAiButton,
+    isWallpaperText: isWallpaperText
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -151,6 +151,19 @@ node test/make-icons.mjs        # 起本机服务，打印端口
 
 ## 版本记录
 
+### 0.1.3（2026-12-04）
+
+按主人实测反馈修的六件事：
+
+1. **影院档看不到抽屉** —— 只写了 `.dyj-nav-zone` 的 CSS，没人创建那个 12px 热区元素。补 `syncNavZone()`：切到 drawer 才建，退出就移除。
+2. **侧栏顶部「抖音精选」logo 没去掉** —— 它是 `<a>` 直接子级、`textContent` 为空、`href` 指回 `/jingxuan`，会被 `matchNavItem` 当成「精选」主入口保留。单独判一次：nav 的直接子 `<a>` + 空文本 + jingxuan → 隐。
+3. **顶栏「壁纸」没去掉** —— 它挂在 `<pace-island>` 运营位里，没有 `data-e2e`，文本是叶子。按文案 `isWallpaperText` 认，再上溯到 `pace-island` 整块收起（只隐文案节点会留一块空白）。
+4. **侧栏入口可自选保留** —— 新增 `navKeep: []`；`planNavHide(rows, { keep })` 在 `keep` 非空时"只留这些"，空数组回落到默认策略。popup 里加一组勾选（从页面读当前入口，消息 `dyj:nav`）。
+5. **双线打包** —— `test/build-both.mjs` 一条命令出两个包：公开线 `douyin-mini-<ver>.xpi`（id `douyin-mini@fxb.local`）与托管线 `douyin-mini-local-<ver>.xpi`（id `douyin-mini-local@fxb.local`），版本同源。
+6. **轻简档顶栏布局** —— 待确认方向（搜索框居中 vs 靠左），本轮未动。
+
+测试：静态 48 / 纯函数 68 / 真机 29。
+
 ### 0.1.1（2026-12-02）
 
 AMO 提交 0.1.0 时报两条警告，同一个矛盾的两面：
