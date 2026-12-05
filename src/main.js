@@ -491,6 +491,23 @@
         attr(el, 'data-dyj-live-rec', true);
       });
     }
+    // 画面吃到视口底：礼物栏（96px 高）收掉后画面下方空出一条，这里把播放器那几层撑到 100vh。
+    // 与 liveFill（放大）解耦 —— 只要直播净化开着就生效，lite 档也填满，不需要先放大。
+    // 用 offsetHeight 而不是 getBoundingClientRect：video 可能已被 scale 放大，rect 是视觉尺寸。
+    if (LIVE && state.live) {
+      var vt = q('video');
+      if (vt) {
+        var tt = vt;
+        for (var kk = 0; kk < 4 && tt; kk++) {
+          var th = tt.offsetHeight || 0;
+          if (th >= window.innerHeight * 0.95) break;
+          if (th > 0 && th < window.innerHeight * 0.5) break;
+          attr(tt, 'data-dyj-live-tall', true);
+          tt = tt.parentElement;
+        }
+      }
+    }
+
     // 画面铺满 / 放大（与 liveClean 解耦：只想放大、不想极简也能用）。
     // 抖音给播放器写死 821×569，外面套 1663 宽的壳 —— 先给 video 与"还没够宽"的祖先打标记，
     // CSS 用 aspect-ratio 把容器撑开；放大靠 video 的 transform: scale(--dyj-live-zoom)。
@@ -881,6 +898,7 @@
     }, { once: true });
   }
 })();
+
 
 
 

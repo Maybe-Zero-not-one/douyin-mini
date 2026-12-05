@@ -346,9 +346,10 @@ html.dyj-live-fill [data-dyj-live-wide] {
    礼物栏（gifts-container，96px 高）被收掉后，画面下方空出一条。
    这里让播放器那几层高度直接等于视口高，画面向下延伸填补，
    控制条仍是浮层（z-index 高于视频），不会丢。 */
-html.dyj-live-fill [data-dyj-live-tall] {
+html.dyj-live [data-dyj-live-tall] {
   height: 100vh !important;
   max-height: 100vh !important;
   min-height: 100vh !important;
 }
+
 

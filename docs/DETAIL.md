@@ -281,3 +281,18 @@ introduced support for "browser_specific_settings.gecko.data_collection_permissi
 **踩坑**：两个"往上找祖先"的循环原本用 `getBoundingClientRect()`，但 video 已经被 `scale` 放大过，rect 拿到的是**视觉尺寸**（2.4 倍），判断"够宽/够高"永远成立，循环第一轮就退出 —— 容器一个都没标上。改用 `offsetWidth / offsetHeight`（不受 transform 影响）后才正常。
 
 **清理**：`liveClean` 分支里还残留了一份 0.1.9 之前的"画面铺满"代码，和 `liveFill` 分支重复，已删。
+
+## 版本记录 · 0.1.11
+
+**「填满下方」和「放大」是两件事，之前被绑在一起了。**
+
+| 现象 | 真正的成因 | 修法 |
+| --- | --- | --- |
+| 礼物栏收掉后画面下方空一条 88px | 播放器高度写死 846 = 视口 934 − 88（控制条预留） | 撑高度：`data-dyj-live-tall` → `height: 100vh`，画面吃到视口底 |
+| 左右两侧黑边 | 竖屏 480×848 放进 1348 宽横框，`contain` 按高度算只显示 479 宽 | 放大：`transform: scale(--dyj-live-zoom)` |
+
+0.1.10 把「撑高度」挂在了 `liveFill`（画面铺满）开关下 —— 于是 lite 档不开那个开关时，下方空白依旧。0.1.11 改挂到 `直播净化` 总开关：**任何档只要净化开着，画面就吃到视口底**，放大与否是独立选项。
+
+实测（视口 1707×934）：
+- lite 档：layout 1348×934、scale 1.8、画面约 952 宽、底部 gap 0
+- 关掉「画面铺满」：layout 1348×934、scale 1.0、画面约 529 宽（完整、两侧黑更多）
