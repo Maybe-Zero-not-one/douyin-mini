@@ -230,3 +230,14 @@ introduced support for "browser_specific_settings.gecko.data_collection_permissi
 | 直播底部礼物栏 | 用户要"下方礼物栏也去掉" | liveClean 里按语义收：`class`/`data-e2e` 含 gift 且尺寸 <380px 的元素、以及文案为「礼物 / 送礼物 / 打赏 / 送礼」的小按钮（向上最多 2 层，父级子节点 >3 就停，避免吃到输入框）。大面板（礼物特效层）仍归 liveGift 管 |
 
 真机结构备注：`live.douyin.com` 的控制条是 `.douyin-player-controls`（刷新 / 播放 / 全屏 / 网页全屏），**不属于礼物栏**，没有动它。
+
+## 版本记录 · 0.1.7
+
+| 改动 | 起因 | 做法 |
+| --- | --- | --- |
+| 直播下方礼物栏仍在 | 上一版把礼物归属搞错了：`gifts-container`（实测 1240×96 的整条横栏）被 `width > 380` 的尺寸过滤挡掉；而且当时只挂在 `liveClean` 下，lite 档根本不跑 | 礼物一律归 `liveGift`；按 e2e 精确收 `gifts-container / gifts-switch / recharge-btn / task-center-entrance`，泛匹配只做兜底 |
+| 右上小时榜 | — | `hour-rank-entrance` + 「开启成就挑战 / 小时榜 / 人气榜」文案，归 `liveRank` |
+| 换房间复验 | 用户要求换直播间调试 | `465029849594`（秀场/礼物多）与 `671513807573` 两个房间实测：四个礼物入口全部 `display:none`，`quality` / `danmaku-setting-icon` 仍为 `block`（播放设置一律保留） |
+
+**保留清单（有意不动）**：`.douyin-player-controls`（刷新/播放/全屏/网页全屏）、`quality` 画质、`danmaku-setting-icon` 弹幕设置、`triple_screen_icon` 三屏、输入框。
+`live-room-audience`（在线观众数）留在评论栏头部 —— 它属于"有多少人在看"，不是推广。

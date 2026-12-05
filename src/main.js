@@ -410,18 +410,79 @@
     if (!LIVE || !state.live) return;
 
     if (state.liveGift) {
+      // 礼物特效层 / 飘屏托盘
       qa('[class*="GiftTrayPlugin"],[class*="GiftEffectPlugin"]').forEach(function (el) {
         attr(el, 'data-dyj-live-gift', true);
       });
+
+      // 画面下方那一排礼物 + 右下角的送礼生态入口：
+      //   gifts-container      一排礼物图标（实测 1240×96 的横栏）
+      //   gifts-switch         那个粉色送礼按钮（"更多"）
+      //   recharge-btn         「充值」
+      //   task-center-entrance 「做任务得奖励」
+      // 播放设置类（quality / danmaku-setting / triple-screen）不在此列，一律保留。
+      qa([
+        '[data-e2e="gifts-container"]',
+        '[data-e2e="gifts-switch"]',
+        '[data-e2e="gift-btn"]',
+        '[data-e2e="gift-panel"]',
+        '[data-e2e="gift-bar"]',
+        '[data-e2e="gift-setting"]',
+        '[data-e2e="recharge-btn"]',
+        '[data-e2e="task-center-entrance"]'
+      ].join(',')).forEach(function (el) {
+        attr(el, 'data-dyj-live-hide', true);
+      });
+
+      // 没有 e2e 锚点的礼物类容器：尺寸上保守，别把全屏特效层吃掉
+      qa('[class*="gift"],[class*="Gift"]').forEach(function (el) {
+        if (/GiftTrayPlugin|GiftEffectPlugin/.test(String(el.className))) return;
+        var r = el.getBoundingClientRect();
+        if (r.width > 380 && r.height > 380) return;
+        attr(el, 'data-dyj-live-hide', true);
+      });
+
+      // 兜底：文案就是「礼物 / 送礼物 / 打赏 / 送礼」的小按钮
+      qa('*').forEach(function (el) {
+        if (el.children.length) return;
+        if (!/^(礼物|送礼物|打赏|送礼)$/.test(txt(el))) return;
+        var r = el.getBoundingClientRect();
+        if (!r.width || r.width > 140) return;
+        var row = el;
+        for (var i = 0; i < 2 && row.parentElement; i++) {
+          if (row.parentElement.children.length > 3) break;
+          row = row.parentElement;
+        }
+        attr(row, 'data-dyj-live-hide', true);
+      });
     }
+
     if (state.liveBanner) {
       qa('[data-e2e="exhibition-banner"],[class*="exhibition-banner"]').forEach(function (el) {
         attr(el, 'data-dyj-live-banner', true);
       });
     }
     if (state.liveRank) {
-      qa('[class*="RankList"],[class*="rank-list"],[data-e2e="live-rank"],[class*="RankingList"]').forEach(function (el) {
+      qa([
+        '[class*="RankList"]',
+        '[class*="rank-list"]',
+        '[class*="RankingList"]',
+        '[data-e2e="live-rank"]',
+        '[data-e2e="hour-rank-entrance"]'
+      ].join(',')).forEach(function (el) {
         attr(el, 'data-dyj-live-rank', true);
+      });
+
+      // 右上角那些活动/成就入口（没有稳定 e2e，按文案认）
+      qa('*').forEach(function (el) {
+        if (el.children.length) return;
+        if (!/^(开启成就挑战|成就挑战|小时榜|人气榜)$/.test(txt(el))) return;
+        var row = el;
+        for (var i = 0; i < 2 && row.parentElement; i++) {
+          if (row.parentElement.children.length > 3) break;
+          row = row.parentElement;
+        }
+        attr(row, 'data-dyj-live-rank', true);
       });
     }
     if (state.liveRec) {
@@ -431,7 +492,7 @@
     }
     if (state.liveClean) {
       // 极简布局：中间只留画面，右侧留评论/设置。
-      // 只按语义锚点隐「主播信息条 + 关注 + 更多 + 看过人数」，
+      // 只按语义锚点隐「主播信息条 + 页脚 + 看过人数」，
       // 控制条（画质/音量/全屏）一律不动 —— 隐了就调不了。
       qa('[data-e2e="rooom-info-bar-anchor"],[data-e2e="live-room-nickname"]').forEach(function (el) {
         attr(el, 'data-dyj-live-hide', true);
@@ -446,28 +507,6 @@
         var r = el.getBoundingClientRect();
         if (!r.width || r.top < 0 || r.top > 90) return;
         if (!/^\d+(\.\d+)?\s*万?\s*人看过$/.test(txt(el))) return;
-        var row = el;
-        for (var i = 0; i < 2 && row.parentElement; i++) {
-          if (row.parentElement.children.length > 3) break;
-          row = row.parentElement;
-        }
-        attr(row, 'data-dyj-live-hide', true);
-      });
-
-      // 底部的礼物 / 打赏入口（输入框左边那一排、以及浮出来的送礼按钮）。
-      // 只按语义挑：class 含 gift、或文案是"礼物 / 送礼物 / 打赏"，且尺寸不大 ——
-      // 大面板（礼物特效层）由 liveGift 管，这里不碰。
-      qa('[class*="gift"],[class*="Gift"],[data-e2e*="gift"],[data-e2e*="Gift"]').forEach(function (el) {
-        var r = el.getBoundingClientRect();
-        if (r.width > 380 || r.height > 380) return;
-        attr(el, 'data-dyj-live-hide', true);
-      });
-      qa('*').forEach(function (el) {
-        if (el.children.length) return;
-        var t = txt(el);
-        if (!/^(礼物|送礼物|打赏|送礼)$/.test(t)) return;
-        var r = el.getBoundingClientRect();
-        if (!r.width || r.width > 140) return;
         var row = el;
         for (var i = 0; i < 2 && row.parentElement; i++) {
           if (row.parentElement.children.length > 3) break;

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "抖音精简",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "把网页版抖音收成一台干净播放器：三档精简、浮层自动隐退、直播站净化",
   "browser_specific_settings": {
     "gecko": {

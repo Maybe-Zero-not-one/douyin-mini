@@ -1,6 +1,6 @@
-fix(ui): 0.1.6 —— 修掉顶栏按钮闪现；直播极简再收礼物入口
+fix(live): 0.1.7 —— 礼物栏归到 liveGift 并按 e2e 精确收
 
-- main.js 不再等 DOMContentLoaded，boot 立刻执行，html.dyj-on 在首帧前挂上
-- 顶栏在首次标记完成前 opacity:0，markAll 结束加 dyj-ready 后 120ms 淡入；600ms 兜底放行
-- notice-entry / im-entry 直接在 CSS 里隐，连一帧都不给
-- liveClean 下按语义收礼物入口（class/e2e 含 gift 或文案「礼物/送礼物/打赏」的小按钮）
+- gifts-container（1240x96 整条横栏）之前被 width>380 的尺寸过滤挡掉，且只挂在 liveClean 下
+- 改为 liveGift 统一收：gifts-container / gifts-switch / recharge-btn / task-center-entrance
+- 右上 hour-rank-entrance + 成就挑战文案归 liveRank
+- 换两个房间实测：四个礼物入口 display:none，quality / danmaku-setting 仍保留
