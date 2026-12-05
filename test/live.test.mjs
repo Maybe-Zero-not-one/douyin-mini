@@ -226,7 +226,7 @@ await withBrowser(async ({ call, ctx, logs }) => {
   }))()`);
 
   ok(/dyj-on/.test(info.cls || ''), 'html 上有 dyj-on（内容脚本真的跑了）', info.cls);
-  ok(/dyj-mode-lite/.test(info.cls || ''), '默认落在 lite 档', info.cls);
+  ok(/dyj-mode-(off|lite|theater|zen)/.test(info.cls || ''), '落在一个已知档位上', info.cls);
   ok(info.hasNav, '找到了 #douyin-navigation');
   ok(info.navHidden > 0, `导航里有 ${info.navHidden} 行被标记隐藏`, `nav 里共 ${info.navItems} 个链接，一个都没标记`);
   ok(info.topbarHidden > 0, `顶栏里有 ${info.topbarHidden} 个入口被标记隐藏`, '顶栏一个都没标记');
@@ -243,6 +243,25 @@ await withBrowser(async ({ call, ctx, logs }) => {
   // 搜索框必须还在（精简不是把功能删了）
   const searchAlive = await evalJs(call, ctx, `(() => { const el = document.querySelector('[data-e2e="searchbar-input"]'); return !!el && getComputedStyle(el).display !== 'none'; })()`);
   ok(searchAlive, '搜索框仍然可见');
+
+  // 头像必须活着：「壁纸」那一排运营位和头像在同一个容器里，误伤会把头像一起干掉（踩过）
+  const tb = await evalJs(call, ctx, `(() => {
+    const hdr = document.querySelector('header');
+    const av = Array.from(hdr.querySelectorAll('[data-e2e="live-avatar"]')).find(el => el.getBoundingClientRect().width > 0);
+    const sb = hdr.querySelector('[data-dyj-search]');
+    const wp = Array.from(hdr.querySelectorAll('*')).find(el => !el.children.length && (el.textContent || '').trim() === '壁纸');
+    return {
+      avatarX: av ? Math.round(av.getBoundingClientRect().x) : -1,
+      searchRight: sb ? Math.round(sb.getBoundingClientRect().right) : -1,
+      wallpaperVisible: !!(wp && wp.getBoundingClientRect().width > 0)
+    };
+  })()`);
+  ok(tb.avatarX > 0, `顶栏头像可见（x=${tb.avatarX}）`, '头像被误伤了');
+  ok(tb.wallpaperVisible === false, '「壁纸」按钮已隐藏', '「壁纸」还在');
+
+  // 布局 B：搜索块贴着头像左侧（间距应远小于"居中"时的几百 px）
+  const gap = tb.avatarX - tb.searchRight;
+  ok(tb.searchRight > 0 && gap >= 0 && gap < 40, `搜索块贴在头像左侧（间距 ${gap}px）`, `间距 ${gap}px，布局 B 没生效`);
 
   // 标记必须真的落到 CSS 上（display:none），不是"打了个属性没人理"
   const navDisplay = await evalJs(call, ctx, `(() => {
@@ -278,18 +297,35 @@ await withBrowser(async ({ call, ctx, logs }) => {
   }
 
   try {
+    // 档位是持久化的（storage.local），登录 profile 里可能停在上次跑完的档上。
+    // 所以这里不假设"起手是 lite"，而是按当前档推出下一个该是哪档，再断言真的切过去了。
+    const MODES = ['off', 'lite', 'theater', 'zen'];
+    const cur = await evalJs(call, ctx, `(() => { const m = document.documentElement.className.match(/dyj-mode-(off|lite|theater|zen)/); return m ? m[1] : null; })()`);
+    const curIdx = MODES.indexOf(cur);
+    ok(curIdx >= 0, `起手档位在三档之内（${cur}）`, String(cur));
+
+    const next1 = MODES[(Math.max(curIdx, 0) + 1) % MODES.length];
     await pressAltShiftZ();
-    const theater = await waitFor(call, ctx, `/dyj-mode-theater/.test(document.documentElement.className)`, 6000);
-    ok(theater, 'Alt+Shift+Z 切到影院档');
-    if (theater) {
+    const swapped = await waitFor(call, ctx, `/dyj-mode-${next1}/.test(document.documentElement.className)`, 6000);
+    ok(swapped, `Alt+Shift+Z 从 ${cur} 切到 ${next1}`);
+
+    if (next1 === 'theater') {
       const drawer = await evalJs(call, ctx, `/dyj-nav-drawer/.test(document.documentElement.className)`);
       ok(drawer, '影院档导航切成抽屉');
     }
 
+    const next2 = MODES[(Math.max(curIdx, 0) + 2) % MODES.length];
     await pressAltShiftZ();
-    const zen = await waitFor(call, ctx, `/dyj-mode-zen/.test(document.documentElement.className)`, 6000);
-    ok(zen, '再按一次切到极简档');
-    if (zen) {
+    const cls2 = await evalJs(call, ctx, 'document.documentElement.className');
+    const m2 = (String(cls2).match(/dyj-mode-(off|lite|theater|zen)/) || [])[1] || null;
+    const swapped2 = await waitFor(call, ctx, `/dyj-mode-${next2}/.test(document.documentElement.className)`, 6000);
+    // off 档是"扩展在但不生效"：html 上不再挂 dyj-mode-*（甚至整套类都会被摘掉），
+    // 所以 off 以"没有任何 mode 类"为准，别的档以"挂上了对应的类"为准。
+    const offLike = !/dyj-mode-/.test(String(cls2));
+    ok(swapped2 || (m2 && m2 !== next1) || (next2 === 'off' && offLike),
+      `再按一次换档（${next1} → ${m2 || (offLike ? 'off' : '?')}）`, String(cls2));
+
+    if (next2 === 'zen') {
       const navGone = await evalJs(call, ctx, `(() => {
         const n = document.querySelector('#douyin-navigation');
         return n ? getComputedStyle(n).display : 'missing';

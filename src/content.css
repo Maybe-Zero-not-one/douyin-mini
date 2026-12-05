@@ -82,8 +82,16 @@ html.dyj-on.dyj-mode-zen:not(.dyj-ui-on) header > * {
   pointer-events: none !important;
 }
 
-/* ───────────── 3. 互动栏 ───────────── */
+/* 轻简档顶栏布局 B：搜索块整体右推，贴着头像左侧。
+   --dyj-header-right 由 main.js 实测头像位置写入（头像在一个独立的运营位里，不在 flex 流里）。 */
+/* 轻简档顶栏布局 B：搜索块整体右推，贴着头像左侧。
+   父容器是 block（不是 flex），auto margin 只会居中，所以用 transform 平移；
+   位移量由 main.js 实测"头像左缘 - 搜索块右缘"写入（先清变量再量，避免自己推自己）。 */
+html.dyj-on.dyj-topbar header [data-dyj-search] {
+  transform: translateX(var(--dyj-search-shift, 0px)) !important;
+}
 
+/* ───────────── 3. 互动栏 ───────────── */
 [data-dyj-rail-hide] {
   display: none !important;
 }
@@ -165,6 +173,15 @@ html.dyj-on.dyj-progress .dyj-progress[data-dyj-unknown] {
 
 html.dyj-on.dyj-cmtop [data-dyj-cm-tab] {
   display: none !important;
+}
+
+/* 评论面板贴齐视口：原生是 top:-3、右缘溢出视口 17px，顶部 tab 行和关闭按钮各被裁掉一点，
+   看起来就像"有的收起来了、有的没有"。 */
+html.dyj-on [data-dyj-cmpanel] {
+  top: 0 !important;
+  right: 0 !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
 }
 
 /* ───────────── 7. 推广 / 页脚 / 小窗 ───────────── */

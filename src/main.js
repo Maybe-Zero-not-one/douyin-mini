@@ -114,6 +114,27 @@
       if (dx > 0) root.style.setProperty('--dyj-sx', dx + 'px');
       else root.style.removeProperty('--dyj-sx');
     }
+
+    // 头像区宽度：搜索块要靠到它左边
+    var avatars = qa('[data-e2e="live-avatar"]');
+    var av = null;
+    for (var i = 0; i < avatars.length; i++) {
+      if (avatars[i].getBoundingClientRect().width > 0) { av = avatars[i]; break; }
+    }
+    if (av) {
+      var ar = av.getBoundingClientRect();
+      var gap = Math.round(window.innerWidth - ar.left + 8);
+      if (gap > 0 && gap < 400) root.style.setProperty('--dyj-header-right', gap + 'px');
+
+      // 布局 B：把搜索块平移到"头像左缘 - 12px"。先清掉旧位移再量，否则量到的是被自己推过的位置
+      var sb = q('header [data-dyj-search]');
+      if (sb) {
+        root.style.removeProperty('--dyj-search-shift');
+        var sbr = sb.getBoundingClientRect();
+        var shift = Math.round(ar.left - 12 - sbr.right);
+        if (shift > 0 && shift < 600) root.style.setProperty('--dyj-search-shift', shift + 'px');
+      }
+    }
   }
 
   function scheduleMark() {
@@ -124,14 +145,62 @@
     }, 16);
   }
 
+  /** 评论面板容器：贴齐视口（原本 top:-3 / 右缘溢出 17px，tab 行和关闭按钮都被裁掉一点）。 */
+  function markCommentPanel() {
+    var cl = q('[data-e2e="comment-list"]');
+    if (!cl) return;
+    var node = cl;
+    for (var i = 0; i < 5 && node.parentElement; i++) {
+      var p = node.parentElement;
+      var cs = null;
+      try { cs = getComputedStyle(p); } catch (e) { cs = null; }
+      if (cs && (cs.position === 'fixed' || cs.position === 'absolute') &&
+        p.getBoundingClientRect().width > 300) { node = p; break; }
+      node = p;
+    }
+    attr(node, 'data-dyj-cmpanel', true);
+  }
+
   function markAll() {
     markNav();
     markTopbar();
+    markSearchBlock();
     markRail();
+    markCommentPanel();
     markCommentTabs();
     markPromo();
     markLive();
     maybeFoldComments();
+  }
+
+  /**
+   * 顶栏布局 B：搜索块右推，贴着头像左边。
+   * 做法是给"最外层包着搜索按钮"的那一层加 data-dyj-search，CSS 里 margin-left:auto
+   * + margin-right: --dyj-header-right（头像区宽度，由 measure 实测写入）。
+   */
+  function markSearchBlock() {
+    var hdr = q('header');
+    if (!hdr) return;
+    var input = q('[data-e2e="searchbar-input"]', hdr);
+    var btn = q('[data-e2e="searchbar-button"]', hdr);
+    if (!input || !btn || !input.contains(btn) === false) { /* noop */ }
+    if (!input || !btn) return;
+
+    // "同时含输入框与搜索按钮的最小祖先"，再顺着等宽的父级往上吃到搜索块外层。
+    // 只上溯等宽的层：一旦父级明显更宽就停，否则会吃到整条顶栏。
+    var node = input;
+    while (node && node !== hdr && !node.querySelector('[data-e2e="searchbar-button"]')) {
+      node = node.parentElement;
+    }
+    if (!node || node === hdr) return;
+    var w = node.getBoundingClientRect().width;
+    while (node.parentElement && node.parentElement !== hdr) {
+      var pw = node.parentElement.getBoundingClientRect().width;
+      if (Math.abs(pw - w) > 4) break;
+      node = node.parentElement;
+      w = pw;
+    }
+    attr(node, 'data-dyj-search', true);
   }
 
   function clearMarks() {
@@ -203,21 +272,29 @@
   function markTopbar() {
     var hdr = q('header');
     if (!hdr) return;
+
+    // 每次重算前先摘掉旧标记：几何值会随"已隐藏"变化，脏标记会越滚越大（踩过）
+    qa('[data-dyj-topbar-hide]', hdr).forEach(function (el) {
+      el.removeAttribute('data-dyj-topbar-hide');
+    });
+
     qa('[data-e2e],a,button', hdr).forEach(function (el) {
       var kind = R.topbarKind(txt(el), el.getAttribute('href') || '');
       if (!kind || kind === 'search' || kind === 'login') return;
       attr(el, 'data-dyj-topbar-hide', true);
     });
 
-    // 「壁纸」这类运营位挂在 PACE-ISLAND 里：没有 data-e2e、文本是叶子。
-    // 按文案认，再上溯到 pace-island 整块收起 —— 只隐文案节点会留一块空白。
+    // 「壁纸」这类运营位没有 data-e2e、文本是叶子。
+    // 只吃"按钮那一层"：最多上溯 2 层，且每层子节点不超过 2 个。
+    // 教训：头像所在的用户区也在同一块运营位里，按几何宽度上溯会把头像一起干掉。
     qa('*', hdr).forEach(function (el) {
       if (el.children.length) return;
       if (!R.isWallpaperText(txt(el))) return;
       var row = el;
-      for (var i = 0; i < 6 && row.parentElement; i++) {
-        if (String(row.tagName).toLowerCase() === 'pace-island') break;
-        row = row.parentElement;
+      for (var i = 0; i < 2 && row.parentElement; i++) {
+        var p = row.parentElement;
+        if (p.children.length > 2) break;
+        row = p;
       }
       attr(row, 'data-dyj-topbar-hide', true);
     });
@@ -232,12 +309,21 @@
     });
   }
 
-  /** 评论面板顶部那排 tab（AI / TA 的作品 / 评论 / 合集 / 相关推荐 / 热点 / 大家都在搜）。 */
   function markCommentTabs() {
     qa('[role="tablist"] [role="tab"], [role="tablist"] > *').forEach(function (el) {
       var kind = R.commentTabKind(txt(el));
       if (!kind) return;
       el.setAttribute('data-dyj-cm-tab', kind);
+    });
+
+    // 面板里的 tablist：第一个 tab 是纯 SVG 的「AI」，没有文本、按文案认不到。
+    // 只认"空文本 + 带 svg"的 tab，且限定在评论面板内，避免误伤别处的图标 tab。
+    var panel = q('[data-dyj-cmpanel]');
+    if (!panel) return;
+    qa('[role="tab"]', panel).forEach(function (el) {
+      if (txt(el)) return;
+      if (!el.querySelector('svg')) return;
+      el.setAttribute('data-dyj-cm-tab', 'cmai');
     });
   }
 
@@ -275,6 +361,15 @@
     if (!LIVE) return;
     qa('[class*="GiftTrayPlugin"],[class*="GiftEffectPlugin"],[data-e2e="exhibition-banner"],[data-e2e="page-footer"]')
       .forEach(function (el) { attr(el, 'data-dyj-live-hide', true); });
+  }
+
+  // 直播的礼物栏 / 礼物特效 / 横幅由播放器插件延迟挂载，而且会整块重渲染：
+  // MutationObserver 只盯着 nav / header / 播放器，覆盖不到它们，标记会被重渲染冲掉。
+  // 直播站单独挂一个 1.5 秒的低速补扫，成本可以忽略。
+  if (LIVE) {
+    setInterval(function () {
+      try { markLive(); } catch (e) { /* ignore */ }
+    }, 1500);
   }
 
   /**

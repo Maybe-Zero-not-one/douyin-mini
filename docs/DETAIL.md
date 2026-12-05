@@ -199,3 +199,15 @@ introduced support for "browser_specific_settings.gecko.data_collection_permissi
 | 进度线挂载点 | `.basePlayerContainer`，`transform: matrix(0.0064, 0, 0, 1, 0, 0)` 逐帧变化 |
 | 浮层 | 鼠标移动 → `dyj-ui-on`；静止 2 秒 → 移除（视频播放中） |
 | 评论面板 | 弹层打开时 `[data-e2e="comment-list"]` 不存在，默认就是收起的 |
+
+## 版本记录 · 0.1.4
+
+| 改动 | 起因 | 做法 |
+| --- | --- | --- |
+| 壁纸按钮隐藏但不动头像 | 按 pace-island 整块隐 / 按几何宽度上溯，都会把头像（同一块运营位）一起干掉 | 只从「壁纸」文本叶子往上吃 2 层，且每层子节点 ≤2；每次重算前先摘旧标记（几何值会随"已隐藏"变化，脏标记会越滚越大） |
+| 顶栏布局 B | 用户要搜索框 + 头像整体靠右 | 父容器是 block，auto margin 只会居中 ⇒ 用 `transform: translateX()`，位移由 JS 实测「头像左缘 - 12 - 搜索块右缘」写入；量之前先清变量，避免自己推自己 |
+| 评论面板贴齐视口 | 原生 top:-3、右缘溢出，tab 行和关闭按钮各被裁一点 | 给面板打 `data-dyj-cmpanel`，CSS 里 top/right/height 拉齐 |
+| 评论顶部 tab 整排收起 | 原来只收 4 个文本 tab，左上的「AI」是纯 SVG 无文本，收不到 ⇒ 看起来"有的收了有的没收" | 面板内 `[role=tab]` + 空文本 + 有 svg ⇒ 判为 `cmai` 一并隐藏，只留右上角 ✕ |
+| 直播站净化补扫 | 礼物栏/特效/横幅由播放器插件延迟挂载且整块重渲染，MutationObserver 盯不到，标记被冲掉 | 直播站单独挂 1.5 秒低速补扫 |
+
+测试脚本同时修了两处"假失败"：档位是持久化的（起手不一定是 lite），换成按当前档推下一档；`MODES` 是四档（off/lite/theater/zen），模数写 3 会推出错误期望。
