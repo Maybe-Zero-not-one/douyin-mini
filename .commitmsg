@@ -1,6 +1,7 @@
-feat(live): 0.1.9 —— 直播画面放大（scale 可控），铺满与极简解耦
+feat(live): 0.1.10 —— 画面往下吃到视口底，填掉礼物栏留下的那条空白
 
-- 新增开关「直播 · 画面铺满」：video 保持 contain 比例 + transform: scale(2.4)，外层 overflow hidden
-- 不用 object-fit: cover（竖屏会放大 2.8 倍只剩一张脸），改可控倍率
-- data-dyj-live-wide 从 liveClean 分支移到 liveFill 分支，lite 档也能放大
-- 实测：479 宽 -> 1160 宽，两侧黑边基本消失
+- 新增 data-dyj-live-tall：从 video 往上给高度不足视口的层打标记，CSS 设 height:100vh
+- 实测播放器 846 -> 934（=视口高），画面向下延伸
+- zoom 从 2.4 回调到 1.8（高度撑满后再 2.4 倍只剩一张脸）
+- 修：往上找祖先的循环改用 offsetWidth/offsetHeight（scale 后 rect 是视觉尺寸，判断永远成立）
+- 删：liveClean 分支里重复的一份铺满代码

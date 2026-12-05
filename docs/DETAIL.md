@@ -270,3 +270,14 @@ introduced support for "browser_specific_settings.gecko.data_collection_permissi
 | 铺满与极简解耦 | 之前 `data-dyj-live-wide` 只在 liveClean 下打，lite 档放大不生效 | `liveFill` 独立分支打标记；CSS 前缀从 `html.dyj-live-clean` 改成 `html.dyj-live-fill` |
 
 **物理限制**：竖屏直播在横屏窗口里，要么裁切（放大）要么留黑（完整）。这两个选项现在是开关，默认放大。
+
+## 版本记录 · 0.1.10
+
+| 改动 | 原因 | 做法 |
+| --- | --- | --- |
+| 礼物栏收掉后，画面下方空出一条 | `gifts-container` 是 96px 高的横栏，`display:none` 之后那块空间还在（播放器高度写死 846 = 视口 − 88） | 新增 `data-dyj-live-tall`：从 video 往上给"高度不足视口"的层打标记，CSS 设 `height: 100vh`。实测播放器 846 → **934**（正好视口高），画面向下延伸填满 |
+| 倍率回调 2.4 → 1.8 | 高度撑满之后再 2.4 倍，人只剩一张脸 | zoom 1.8：画面约 950 宽（容器 1348），两侧各留 ~200 黑，人物明显变大又不失真 |
+
+**踩坑**：两个"往上找祖先"的循环原本用 `getBoundingClientRect()`，但 video 已经被 `scale` 放大过，rect 拿到的是**视觉尺寸**（2.4 倍），判断"够宽/够高"永远成立，循环第一轮就退出 —— 容器一个都没标上。改用 `offsetWidth / offsetHeight`（不受 transform 影响）后才正常。
+
+**清理**：`liveClean` 分支里还残留了一份 0.1.9 之前的"画面铺满"代码，和 `liveFill` 分支重复，已删。

@@ -500,13 +500,27 @@
         var n = v.parentElement;
         var guard = 0;
         while (n && guard < 5) {
-          var r = n.getBoundingClientRect();
-          if (r.width > window.innerWidth * 0.6) break;
+          var nw = n.offsetWidth || 0;
+          if (nw > window.innerWidth * 0.6) break;
           attr(n, 'data-dyj-live-wide', true);
           n = n.parentElement;
           guard++;
         }
         attr(v, 'data-dyj-live-wide', true);
+
+        // 高度方向：礼物栏去掉后，画面下方空出一条（控制条那 88px）。
+        // 让播放器一路吃到视口底 —— 只动"高度接近但不等于视口"的那几层，
+        // 太小（<50% 视口）或已经够高（>=95%）的不碰。
+        // 注意用 offsetHeight 而不是 getBoundingClientRect：video 已经被 scale 放大过，
+        // rect 拿到的是视觉尺寸（2.4 倍），永远"够高"，循环会立刻退出（踩过）。
+        var t = v;
+        for (var k = 0; k < 4 && t; k++) {
+          var th = t.offsetHeight || 0;
+          if (th >= window.innerHeight * 0.95) break;
+          if (th > 0 && th < window.innerHeight * 0.5) break;
+          attr(t, 'data-dyj-live-tall', true);
+          t = t.parentElement;
+        }
       }
     }
 
@@ -519,23 +533,6 @@
       qa('footer,[data-e2e="page-footer"]').forEach(function (el) {
         attr(el, 'data-dyj-live-hide', true);
       });
-
-      // 画面铺满：抖音给播放器写死了 821×569，外面套着 1663 宽的壳。
-      // 把 video 到"已经够宽的那一层"之间的窄容器打上 data-dyj-live-wide，
-      // CSS 用 aspect-ratio 撑开 —— 只改宽度不拉伸，视频不会变形。
-      var v = q('video');
-      if (v) {
-        var n = v.parentElement;
-        var guard = 0;
-        while (n && guard < 5) {
-          var r = n.getBoundingClientRect();
-          if (r.width > window.innerWidth * 0.6) break;
-          attr(n, 'data-dyj-live-wide', true);
-          n = n.parentElement;
-          guard++;
-        }
-        attr(v, 'data-dyj-live-wide', true);
-      }
 
       // 右上「654.8 万人看过」：只扫视口顶部 90px 内的短文本叶子
       qa('*').forEach(function (el) {
@@ -884,4 +881,6 @@
     }, { once: true });
   }
 })();
+
+
 

@@ -328,10 +328,10 @@ html.dyj-live-clean [data-e2e="rooom-info-bar-anchor"] {
 /* 放大用 scale，不用 cover：
    cover 会把 480×848 的竖屏按 1348×846 的容器撑满 —— 相当于放大 2.8 倍，只剩一张脸。
    这里保留完整比例（contain），再按 --dyj-live-zoom 温和放大，超出部分由外层 overflow:hidden 裁掉。
-   2.4 倍 ≈ 画面宽度基本顶到容器（1348），上下各裁 30% 左右；想更保守就把 --dyj-live-zoom 调小。 */
+   高度已吃到 100vh（视口 934），1.8 倍时画面约 950 宽，容器 1348 —— 两侧各留约 200 黑，人明显变大又不至于只剩一张脸。 */
 html.dyj-live-fill video[data-dyj-live-wide] {
   object-fit: contain !important;
-  transform: scale(var(--dyj-live-zoom, 2.4)) !important;
+  transform: scale(var(--dyj-live-zoom, 1.8)) !important;
   transform-origin: center center !important;
 }
 html.dyj-live-fill [data-dyj-live-wide] {
@@ -340,4 +340,15 @@ html.dyj-live-fill [data-dyj-live-wide] {
 }
 
 
+
+
+/* 直播 · 画面往下吃到视口底
+   礼物栏（gifts-container，96px 高）被收掉后，画面下方空出一条。
+   这里让播放器那几层高度直接等于视口高，画面向下延伸填补，
+   控制条仍是浮层（z-index 高于视频），不会丢。 */
+html.dyj-live-fill [data-dyj-live-tall] {
+  height: 100vh !important;
+  max-height: 100vh !important;
+  min-height: 100vh !important;
+}
 
