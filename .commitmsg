@@ -1,5 +1,5 @@
-fix(live): 0.1.11 —— 撑高度与放大解耦，lite 档也能吃到视口底
+docs: 记录托管线 0.1.11 签名包已可取（AMO unlisted public）
 
-- 0.1.10 把 data-dyj-live-tall 挂在 liveFill 下，lite 档不开「画面铺满」时下方空白仍在
-- 改挂到「直播净化」总开关：任何档只要净化开着，播放器高度就撑到 100vh
-- 放大（scale）仍是独立开关，只影响左右比例余量
+- 176ff2df67d240c8bd56 的 0.1.11 状态 public，签名包 68.5 KB，已验证可装可跑
+- README 补「安装（两条线）」：托管线签名包 / 公开线待审核 / 开发临时加载 / 拉包命令
+- 说明公开线 douyin-mini 仍停在 0.1.1 unreviewed

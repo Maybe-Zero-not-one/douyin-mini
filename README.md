@@ -154,3 +154,26 @@ fxb_eval("document.documentElement.className")   # 应含 dyj-on / dyj-mode-lite
 ## License
 
 MIT
+
+## 安装（两条线）
+
+| 线 | 包 | 说明 |
+| --- | --- | --- |
+| **托管线（推荐日常用）** | `douyin-mini-local-0.1.11-signed.xpi` | AMO unlisted 已签名，正式版 Firefox 可直接装、重启保留。文件名带 `-signed`，位于 `firefox-addons\_dist\douyin-mini-dist\` |
+| 公开线 | 目前停在 0.1.1（AMO 审核队列） | 通过后商店页：`https://addons.mozilla.org/firefox/addon/douyin-mini/` |
+
+装签名包：
+
+```
+about:addons → 齿轮 ⚙ → 从文件安装附加组件 → 选 douyin-mini-local-0.1.11-signed.xpi
+```
+
+开发时临时加载：`about:debugging#/runtime/this-firefox` → 加载临时附加组件 → `src\manifest.json`（关掉 Firefox 即失效）。
+
+拉取/更新签名包（需要 AMO JWT）：
+
+```powershell
+$env:AMO_API_KEY="user:xxxx:xxx"
+$env:AMO_API_SECRET="<secret>"
+node test/amo-download.mjs 176ff2df67d240c8bd56 --version=0.1.11 --download
+```
