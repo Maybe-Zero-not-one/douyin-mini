@@ -64,6 +64,23 @@ html.dyj-on.dyj-nav-drawer:has(.dyj-nav-zone:hover) #douyin-navigation {
 
 /* ───────────── 2. 顶栏 ───────────── */
 
+/* 防"闪现"：类一挂上、标记还没跑完时，顶栏先透明；
+   第一次 markAll 结束会给 html 加 dyj-ready，再淡入（120ms）。
+   没有这一条，那些靠 JS 打标记才隐掉的入口会先亮相再消失。 */
+html.dyj-on.dyj-topbar:not(.dyj-ready) header {
+  opacity: 0 !important;
+}
+html.dyj-on.dyj-topbar.dyj-ready header {
+  opacity: 1;
+  transition: opacity 120ms linear;
+}
+
+/* 有稳定锚点的那两项直接在 CSS 里隐掉，连"标记前的一帧"都不给 */
+html.dyj-on.dyj-topbar [data-e2e="notice-entry"],
+html.dyj-on.dyj-topbar [data-e2e="im-entry"] {
+  display: none !important;
+}
+
 /* 只隐入口，header 保留 56px 高度：
    试过 top:-56 + height:100vh 把顶栏位置补回来，结果被播放卡片的 overflow:hidden 裁掉。 */
 html.dyj-on.dyj-topbar header [data-e2e="something-button"],

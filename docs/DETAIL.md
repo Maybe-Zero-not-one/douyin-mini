@@ -221,3 +221,12 @@ introduced support for "browser_specific_settings.gecko.data_collection_permissi
 | /video/ 页评论区标题行没收 | 上一版只处理弹层里的 tablist，页面版评论区没有 tablist | 新增 markCommentHead：按「全部评论 / 按热度 / 按时间」文本认，且只收到"那一行"（父级子节点 >2 就停，否则会把评论列表和输入框一起收） |
 | 直播极简布局 | 用户要"中间只留画面，右侧上方评论、下方设置" | liveClean 开关：隐主播信息条 / 关注 / 更多 / 「N 万人看过」/ 页脚；**控制条一动不动**（隐了就调不了画质音量） |
 | 直播逐项 | 之前礼物/横幅一刀切 | 拆成 liveGift / liveBanner / liveRank / liveRec 四个开关，live 是总闸 |
+
+## 版本记录 · 0.1.6
+
+| 改动 | 起因 | 做法 |
+| --- | --- | --- |
+| 顶栏按钮"闪现一下" | content script 等 `DOMContentLoaded` 才 boot，那时页面已经画出来了；`html.dyj-on` 还没挂上，CSS 规则不匹配 → 要隐的入口先亮相再消失 | ① `boot()` 立刻执行（不等 DOMContentLoaded），类在首帧前就挂上；② 顶栏在首次 markAll 完成前保持 `opacity:0`，加 `dyj-ready` 后 120ms 淡入，兜底 600ms 无条件放行；③ 有稳定锚点的 `notice-entry` / `im-entry` 直接在 CSS 里隐，连一帧都不给 |
+| 直播底部礼物栏 | 用户要"下方礼物栏也去掉" | liveClean 里按语义收：`class`/`data-e2e` 含 gift 且尺寸 <380px 的元素、以及文案为「礼物 / 送礼物 / 打赏 / 送礼」的小按钮（向上最多 2 层，父级子节点 >3 就停，避免吃到输入框）。大面板（礼物特效层）仍归 liveGift 管 |
+
+真机结构备注：`live.douyin.com` 的控制条是 `.douyin-player-controls`（刷新 / 播放 / 全屏 / 网页全屏），**不属于礼物栏**，没有动它。

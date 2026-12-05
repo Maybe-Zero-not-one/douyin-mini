@@ -1,7 +1,6 @@
-feat(ui): 0.1.5 —— 逐项开关、搜索框纯 CSS 靠右、评论区标题行、直播极简
+fix(ui): 0.1.6 —— 修掉顶栏按钮闪现；直播极简再收礼物入口
 
-- settings 扩到 16 个 flag，popup 按四组渲染（界面/评论/直播/其他）
-- 搜索框靠右改成纯 CSS 绝对定位，不再依赖 JS 测量（换档时"时中时右"的根因）
-- 新增 cmhead：/video/ 页评论区「全部评论 + 排序」那一行
-- 直播拆成 liveGift/liveBanner/liveRank/liveRec + liveClean（极简布局）
-- 直播极简：隐主播信息条/关注/更多/看过人数/页脚，控制条不动
+- main.js 不再等 DOMContentLoaded，boot 立刻执行，html.dyj-on 在首帧前挂上
+- 顶栏在首次标记完成前 opacity:0，markAll 结束加 dyj-ready 后 120ms 淡入；600ms 兜底放行
+- notice-entry / im-entry 直接在 CSS 里隐，连一帧都不给
+- liveClean 下按语义收礼物入口（class/e2e 含 gift 或文案「礼物/送礼物/打赏」的小按钮）

@@ -217,6 +217,9 @@
     // 位置量算放在标记之后：markSearchBlock 没跑之前，`[data-dyj-search]` 还不存在，
     // 那时 measure 只能算出"没有位移"，搜索框就会停在居中位（用户看到的就是时中时右）。
     try { measure(); } catch (e) { log('measure failed:', e && e.message); }
+
+    // 第一次标记完成 → 放行顶栏（CSS 里 dyj-ready 之前是透明的，防逐项闪现）
+    root.classList.add('dyj-ready');
   }
 
   /**
@@ -443,6 +446,28 @@
         var r = el.getBoundingClientRect();
         if (!r.width || r.top < 0 || r.top > 90) return;
         if (!/^\d+(\.\d+)?\s*万?\s*人看过$/.test(txt(el))) return;
+        var row = el;
+        for (var i = 0; i < 2 && row.parentElement; i++) {
+          if (row.parentElement.children.length > 3) break;
+          row = row.parentElement;
+        }
+        attr(row, 'data-dyj-live-hide', true);
+      });
+
+      // 底部的礼物 / 打赏入口（输入框左边那一排、以及浮出来的送礼按钮）。
+      // 只按语义挑：class 含 gift、或文案是"礼物 / 送礼物 / 打赏"，且尺寸不大 ——
+      // 大面板（礼物特效层）由 liveGift 管，这里不碰。
+      qa('[class*="gift"],[class*="Gift"],[data-e2e*="gift"],[data-e2e*="Gift"]').forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.width > 380 || r.height > 380) return;
+        attr(el, 'data-dyj-live-hide', true);
+      });
+      qa('*').forEach(function (el) {
+        if (el.children.length) return;
+        var t = txt(el);
+        if (!/^(礼物|送礼物|打赏|送礼)$/.test(t)) return;
+        var r = el.getBoundingClientRect();
+        if (!r.width || r.width > 140) return;
         var row = el;
         for (var i = 0; i < 2 && row.parentElement; i++) {
           if (row.parentElement.children.length > 3) break;
@@ -768,9 +793,19 @@
     }
   }
 
+  // 立刻启动，**不要等 DOMContentLoaded**：
+  // 等它就意味着"页面已经画出来了、我们还没挂类"，CSS 里的 html.dyj-on 规则不匹配，
+  // 顶栏那些本该隐掉的按钮会先亮相再消失（用户看到的就是"闪现一下"）。
+  // boot 里所有 DOM 查询都能容忍 null，提前跑是安全的。
+  boot();
+
+  // 顶栏在"第一次标记完成"前先保持透明（见 CSS 的 dyj-ready），避免逐项闪现；
+  // 兜底 600ms 无条件放行，保证任何异常下顶栏最终都会出现。
+  setTimeout(function () { root.classList.add('dyj-ready'); }, 600);
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot, { once: true });
-  } else {
-    boot();
+    document.addEventListener('DOMContentLoaded', function () {
+      try { syncNavZone(); scheduleMark(); } catch (e) { /* ignore */ }
+    }, { once: true });
   }
 })();
