@@ -2,6 +2,8 @@
  * 工具栏弹窗：只做三件事 —— 读设置、画设置、把改动告诉当前页。
  * 不放任何 DOM 逻辑；页面那边收不到消息（不在抖音、脚本未注入）就直接写 storage，
  * 下次打开抖音时生效。
+ *
+ * 0.1.5 起所有"减法"都在这张表里（S.SWITCHES），分组渲染，逐项能关。
  */
 (function () {
   'use strict';
@@ -12,7 +14,7 @@
   var modesEl = document.getElementById('modes');
   var statusEl = document.getElementById('status');
   var navEl = document.getElementById('nav');
-  var boxes = Array.prototype.slice.call(document.querySelectorAll('[data-flag]'));
+  var modeTip = document.getElementById('modeTip');
 
   var MODE_BUTTONS = [
     ['off', '原样'],
@@ -21,9 +23,47 @@
     ['zen', '极简']
   ];
 
+  /** 每个开关归到哪一组（决定长在哪个小标题下面）。 */
+  var GROUP_OF = {
+    topbar: 'gUi', searchRight: 'gUi', rail: 'gUi', overlay: 'gUi', progress: 'gUi',
+    cmtop: 'gComment', cmhead: 'gComment', cmFold: 'gComment',
+    live: 'gLive', liveGift: 'gLive', liveBanner: 'gLive', liveRank: 'gLive', liveClean: 'gLive',
+    promo: 'gMisc', shortcut: 'gMisc'
+  };
+
+  var inputs = {};
+
   function setStatus(text, cls) {
     statusEl.textContent = text;
     statusEl.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function buildSwitches() {
+    S.SWITCHES.forEach(function (sw) {
+      var host = document.getElementById(GROUP_OF[sw.key] || 'gMisc');
+      if (!host) return;
+
+      var row = document.createElement('label');
+      row.className = 'row' + (sw.key.indexOf('live') === 0 && sw.key !== 'live' ? ' sub' : '');
+      row.title = sw.hint || '';
+
+      var name = document.createElement('span');
+      name.textContent = sw.label;
+
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.dataset.flag = sw.key;
+      box.addEventListener('change', function () {
+        var patch = {};
+        patch[sw.key] = box.checked;
+        send(patch);
+      });
+
+      row.appendChild(name);
+      row.appendChild(box);
+      host.appendChild(row);
+      inputs[sw.key] = box;
+    });
   }
 
   function render() {
@@ -38,14 +78,23 @@
       modesEl.appendChild(b);
     });
 
-    boxes.forEach(function (b) { b.checked = !!state[b.dataset.flag]; });
+    Object.keys(inputs).forEach(function (k) { inputs[k].checked = !!state[k]; });
     navEl.value = state.nav;
 
-    if (S.isCustom(state) && state.mode !== 'off') {
-      statusEl.classList.add('custom');
-    } else if (statusEl.classList.contains('custom')) {
-      statusEl.classList.remove('custom');
-    }
+    // 直播总开关关掉时，下面几项变灰（仍然保留，方便下一档预设直接开）
+    var liveOff = !state.live;
+    ['liveGift', 'liveBanner', 'liveRank', 'liveRec', 'liveClean'].forEach(function (k) {
+      var el = inputs[k];
+      if (!el) return;
+      el.disabled = liveOff;
+      el.parentElement.classList.toggle('disabled', liveOff);
+    });
+
+    var custom = S.isCustom(state) && state.mode !== 'off';
+    statusEl.classList.toggle('custom', custom);
+    modeTip.textContent = custom
+      ? '当前是「自定义」：与所选档位的预设不同'
+      : '档位是一套预设；下面任何一项改动都会记成「自定义」。';
   }
 
   function activeTab() {
@@ -87,14 +136,6 @@
         .catch(function () { setStatus('当前页未生效', 'off'); });
     });
   }
-
-  boxes.forEach(function (b) {
-    b.addEventListener('change', function () {
-      var patch = {};
-      patch[b.dataset.flag] = b.checked;
-      send(patch);
-    });
-  });
 
   var navGroup = document.getElementById('navGroup');
   var navList = document.getElementById('navList');
@@ -149,6 +190,8 @@
       }
     });
   });
+
+  buildSwitches();
 
   browser.storage.local.get('settings').then(function (res) {
     state = S.normalizeSettings(res && res.settings);

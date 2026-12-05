@@ -84,11 +84,19 @@ html.dyj-on.dyj-mode-zen:not(.dyj-ui-on) header > * {
 
 /* 轻简档顶栏布局 B：搜索块整体右推，贴着头像左侧。
    --dyj-header-right 由 main.js 实测头像位置写入（头像在一个独立的运营位里，不在 flex 流里）。 */
-/* 轻简档顶栏布局 B：搜索块整体右推，贴着头像左侧。
-   父容器是 block（不是 flex），auto margin 只会居中，所以用 transform 平移；
-   位移量由 main.js 实测"头像左缘 - 搜索块右缘"写入（先清变量再量，避免自己推自己）。 */
-html.dyj-on.dyj-topbar header [data-dyj-search] {
-  transform: translateX(var(--dyj-search-shift, 0px)) !important;
+/* 轻简档顶栏布局 B：搜索块整体靠右，贴着头像左侧。
+   父容器是 block、且抖音会在渲染后改变顶栏布局，靠 JS 量位移会时中时右 ——
+   改成纯 CSS 绝对定位（right 固定 62px = 头像 33 + 间距 12 + 边距），零测量、零抖动。 */
+html.dyj-on.dyj-topbar.dyj-search-right header {
+  position: relative !important;
+}
+html.dyj-on.dyj-topbar.dyj-search-right header [data-dyj-search] {
+  position: absolute !important;
+  left: auto !important;
+  right: 46px !important;   /* 46 + header 的 padding-right 16 = 距右缘 62（头像 33 + 间距 12 + 边距 17） */
+  top: 0 !important;
+  margin: 0 !important;
+  transform: none !important;
 }
 
 /* ───────────── 3. 互动栏 ───────────── */
@@ -175,6 +183,11 @@ html.dyj-on.dyj-cmtop [data-dyj-cm-tab] {
   display: none !important;
 }
 
+/* /video/ 页评论区顶部那两行（「全部评论」+「热度/时间」）—— 和弹层的 tab 不是同一拨元素 */
+html.dyj-on.dyj-cmhead [data-dyj-cmhead] {
+  display: none !important;
+}
+
 /* 评论面板贴齐视口：原生是 top:-3、右缘溢出视口 17px，顶部 tab 行和关闭按钮各被裁掉一点，
    看起来就像"有的收起来了、有的没有"。 */
 html.dyj-on [data-dyj-cmpanel] {
@@ -186,11 +199,11 @@ html.dyj-on [data-dyj-cmpanel] {
 
 /* ───────────── 7. 推广 / 页脚 / 小窗 ───────────── */
 
-html.dyj-on [data-dyj-product],
-html.dyj-on [data-dyj-game],
-html.dyj-on [data-dyj-footer],
-html.dyj-on [data-dyj-ai],
-html.dyj-on [data-dyj-live-hide] {
+html.dyj-promo [data-dyj-product],
+html.dyj-promo [data-dyj-game],
+html.dyj-promo [data-dyj-footer],
+html.dyj-promo [data-dyj-ai],
+html.dyj-promo [data-dyj-live-hide] {
   display: none !important;
 }
 
@@ -230,4 +243,40 @@ html.dyj-on.dyj-cm [class*="basePlayerContainer"] {
 
 html.dyj-on.dyj-live [data-dyj-live-hide] {
   display: none !important;
+}
+
+/* ───────────── 9. 直播：逐项（0.1.5 起都有开关） ───────────── */
+
+html.dyj-live-gift [data-dyj-live-gift],
+html.dyj-live-banner [data-dyj-live-banner],
+html.dyj-live-rank [data-dyj-live-rank],
+html.dyj-live-rec [data-dyj-live-rec],
+html.dyj-live-clean [data-dyj-live-hide] {
+  display: none !important;
+}
+
+/* 直播 · 极简布局：中间只留画面，右侧只留评论 + 设置，底部输入框内收。
+   全部按语义锚点挑（data-e2e / 角色），不写死哈希类名。 */
+
+/* 顶部频道条（快看 / 主播名 / 关注） */
+html.dyj-live-clean [data-e2e="rooom-info-bar-anchor"],
+html.dyj-live-clean [data-e2e="live-room-nickname"] {
+  display: none !important;
+}
+
+/* 右上「N 万人看过」那块 */
+html.dyj-live-clean [class*="room-info"] > [class*="audience"],
+html.dyj-live-clean [data-e2e="live-audience"] {
+  display: none !important;
+}
+
+/* 聊天区里夹带的运营提示条（"欢迎来到直播间…"这类系统公告只留第一行） */
+html.dyj-live-clean [class*="chat"] [class*="notice"] {
+  display: none !important;
+}
+
+/* 极简下把聊天列宽度收窄一点，给画面让位 */
+html.dyj-live-clean [class*="chat-room"],
+html.dyj-live-clean [data-e2e="live-chatting"] {
+  max-width: 320px !important;
 }

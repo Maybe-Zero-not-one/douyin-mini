@@ -58,10 +58,21 @@
     root.classList.toggle('dyj-nav-drawer', on && state.nav === 'drawer');
     root.classList.toggle('dyj-nav-hide', on && state.nav === 'hide');
     root.classList.toggle('dyj-topbar', on && state.topbar);
+    root.classList.toggle('dyj-search-right', on && state.searchRight);
     root.classList.toggle('dyj-rail', on && state.rail);
     root.classList.toggle('dyj-overlay', on && state.overlay);
     root.classList.toggle('dyj-cmtop', on && state.cmtop);
+    root.classList.toggle('dyj-cmhead', on && state.cmhead);
+    root.classList.toggle('dyj-promo', on && state.promo);
+
+    // 直播：总开关 + 逐项
+    var lv = LIVE && on && state.live;
     root.classList.toggle('dyj-live', LIVE);
+    root.classList.toggle('dyj-live-gift', lv && state.liveGift);
+    root.classList.toggle('dyj-live-banner', lv && state.liveBanner);
+    root.classList.toggle('dyj-live-rank', lv && state.liveRank);
+    root.classList.toggle('dyj-live-rec', lv && state.liveRec);
+    root.classList.toggle('dyj-live-clean', lv && state.liveClean);
 
     if (!on) {
       clearMarks();
@@ -72,6 +83,10 @@
     measure();
     scheduleMark();
     syncNavZone();
+
+    // 换档/改设置会改变布局（侧栏收放、铺满），量位置必须等 layout 稳下来再量两次
+    setTimeout(function () { try { measure(); } catch (e) { /* ignore */ } }, 80);
+    setTimeout(function () { try { measure(); } catch (e) { /* ignore */ } }, 400);
 
     if (state.progress) startProgress();
     else stopProgress();
@@ -115,26 +130,52 @@
       else root.style.removeProperty('--dyj-sx');
     }
 
-    // 头像区宽度：搜索块要靠到它左边
-    var avatars = qa('[data-e2e="live-avatar"]');
-    var av = null;
-    for (var i = 0; i < avatars.length; i++) {
-      if (avatars[i].getBoundingClientRect().width > 0) { av = avatars[i]; break; }
-    }
+    // 头像区宽度：搜索块要靠到它左边。
+    // 注意页面上可能有好几个 live-avatar：顶栏一个，别处（弹层/推荐区）还有 x 远超视口宽的副本。
+    // 取不到可见头像时退回"顶栏右缘 - 62px"（头像 33 + 间距 12 + 边距，实测值），
+    // 不能因此不设位移，否则搜索框会停在居中位 —— 换档时看起来就在"中间/靠右"来回跳。
+    var hdrBox = null;
+    try { hdrBox = q('header').getBoundingClientRect(); } catch (e) { hdrBox = null; }
+    var av = visibleAvatar();
+    var targetRight = 0;
+
     if (av) {
       var ar = av.getBoundingClientRect();
+      targetRight = Math.round(ar.left - 12);
       var gap = Math.round(window.innerWidth - ar.left + 8);
       if (gap > 0 && gap < 400) root.style.setProperty('--dyj-header-right', gap + 'px');
+    } else if (hdrBox) {
+      targetRight = Math.round(hdrBox.right - 62);
+    }
 
-      // 布局 B：把搜索块平移到"头像左缘 - 12px"。先清掉旧位移再量，否则量到的是被自己推过的位置
-      var sb = q('header [data-dyj-search]');
-      if (sb) {
-        root.style.removeProperty('--dyj-search-shift');
-        var sbr = sb.getBoundingClientRect();
-        var shift = Math.round(ar.left - 12 - sbr.right);
-        if (shift > 0 && shift < 600) root.style.setProperty('--dyj-search-shift', shift + 'px');
+    var sb = q('header [data-dyj-search]');
+    if (sb && targetRight) {
+      // 两步：① 归零后量真实位置；② 写进去再量一次，差多少补多少
+      root.style.setProperty('--dyj-search-shift', '0px');
+      var base = sb.getBoundingClientRect();
+      var shift = Math.round(targetRight - base.right);
+      if (shift >= 0 && shift < 800) {
+        root.style.setProperty('--dyj-search-shift', shift + 'px');
+        var after = sb.getBoundingClientRect();
+        var fix = Math.round(targetRight - after.right);
+        if (Math.abs(fix) > 4 && Math.abs(fix) < 800) {
+          root.style.setProperty('--dyj-search-shift', (shift + fix) + 'px');
+        }
       }
     }
+  }
+
+  /** 顶栏里那个可见的头像（排除视口外/弹层里的副本）。 */
+  function visibleAvatar() {
+    var list = qa('[data-e2e="live-avatar"]');
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i].getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) continue;
+      if (r.left <= 0 || r.left >= window.innerWidth) continue;
+      if (r.top < 0 || r.top > 120) continue;
+      return list[i];
+    }
+    return null;
   }
 
   function scheduleMark() {
@@ -168,9 +209,14 @@
     markRail();
     markCommentPanel();
     markCommentTabs();
+    markCommentHead();
     markPromo();
     markLive();
     maybeFoldComments();
+
+    // 位置量算放在标记之后：markSearchBlock 没跑之前，`[data-dyj-search]` 还不存在，
+    // 那时 measure 只能算出"没有位移"，搜索框就会停在居中位（用户看到的就是时中时右）。
+    try { measure(); } catch (e) { log('measure failed:', e && e.message); }
   }
 
   /**
@@ -358,9 +404,80 @@
   }
 
   function markLive() {
-    if (!LIVE) return;
-    qa('[class*="GiftTrayPlugin"],[class*="GiftEffectPlugin"],[data-e2e="exhibition-banner"],[data-e2e="page-footer"]')
-      .forEach(function (el) { attr(el, 'data-dyj-live-hide', true); });
+    if (!LIVE || !state.live) return;
+
+    if (state.liveGift) {
+      qa('[class*="GiftTrayPlugin"],[class*="GiftEffectPlugin"]').forEach(function (el) {
+        attr(el, 'data-dyj-live-gift', true);
+      });
+    }
+    if (state.liveBanner) {
+      qa('[data-e2e="exhibition-banner"],[class*="exhibition-banner"]').forEach(function (el) {
+        attr(el, 'data-dyj-live-banner', true);
+      });
+    }
+    if (state.liveRank) {
+      qa('[class*="RankList"],[class*="rank-list"],[data-e2e="live-rank"],[class*="RankingList"]').forEach(function (el) {
+        attr(el, 'data-dyj-live-rank', true);
+      });
+    }
+    if (state.liveRec) {
+      qa('[class*="RecommendRoom"],[class*="recommend-room"],[data-e2e="live-recommend"]').forEach(function (el) {
+        attr(el, 'data-dyj-live-rec', true);
+      });
+    }
+    if (state.liveClean) {
+      // 极简布局：中间只留画面，右侧留评论/设置。
+      // 只按语义锚点隐「主播信息条 + 关注 + 更多 + 看过人数」，
+      // 控制条（画质/音量/全屏）一律不动 —— 隐了就调不了。
+      qa('[data-e2e="rooom-info-bar-anchor"],[data-e2e="live-room-nickname"]').forEach(function (el) {
+        attr(el, 'data-dyj-live-hide', true);
+      });
+      qa('footer,[data-e2e="page-footer"]').forEach(function (el) {
+        attr(el, 'data-dyj-live-hide', true);
+      });
+
+      // 右上「654.8 万人看过」：只扫视口顶部 90px 内的短文本叶子
+      qa('*').forEach(function (el) {
+        if (el.children.length) return;
+        var r = el.getBoundingClientRect();
+        if (!r.width || r.top < 0 || r.top > 90) return;
+        if (!/^\d+(\.\d+)?\s*万?\s*人看过$/.test(txt(el))) return;
+        var row = el;
+        for (var i = 0; i < 2 && row.parentElement; i++) {
+          if (row.parentElement.children.length > 3) break;
+          row = row.parentElement;
+        }
+        attr(row, 'data-dyj-live-hide', true);
+      });
+    }
+  }
+
+  /**
+   * 评论区的"标题行"（/video/ 页里的「全部评论」+「热度 / 时间」两行）。
+   * 弹层里那排 tab 走 markCommentTabs；这里只处理没有 tablist 的页面版评论区。
+   */
+  function markCommentHead() {
+    if (!state.cmhead) return;
+    qa('span,div,h3,p').forEach(function (el) {
+      if (el.children.length) return;
+      var t = txt(el);
+      if (!/^全部评论(\s*\(\s*\d+\s*\))?$/.test(t) && !/^(按热度|按时间|最新)$/.test(t)) return;
+      var r = el.getBoundingClientRect();
+      if (!r.width) return;
+      // 必须处在评论语义容器里，避免误伤别处的同名文案
+      var host = null;
+      try { host = el.closest('[data-e2e="comment-list"],[class*="comment"]'); } catch (e) { host = null; }
+      if (!host) return;
+      // 连"这一行"一起收：向上最多 2 层，但父级子节点 >2 就停 ——
+      // 3 个以上说明已经吃到整个评论区外层了（那里面有评论列表和输入框）。
+      var row = el;
+      for (var i = 0; i < 2 && row.parentElement; i++) {
+        if (row.parentElement.children.length > 2) break;
+        row = row.parentElement;
+      }
+      attr(row, 'data-dyj-cmhead', true);
+    });
   }
 
   // 直播的礼物栏 / 礼物特效 / 横幅由播放器插件延迟挂载，而且会整块重渲染：
@@ -518,13 +635,16 @@
   }
 
   function installRoute() {
-    // SPA 路由：只比较字符串，不碰 DOM，成本可忽略
+    // SPA 路由：只比较字符串，不碰 DOM，成本可忽略。
+    // 但**每次都顺手 measure 一次**：抖音的顶栏布局在 React 渲染后还会变（图片加载、用户区挂载），
+    // 布局变化不会触发 MutationObserver，只靠标记那次量到的位置会偏 —— 表现就是搜索框时中时右。
     setInterval(function () {
-      if (location.href === lastHref) return;
-      lastHref = location.href;
-      measure();
-      scheduleMark();
-      if (state.progress) startProgress();
+      if (location.href !== lastHref) {
+        lastHref = location.href;
+        scheduleMark();
+        if (state.progress) startProgress();
+      }
+      try { measure(); } catch (e) { /* ignore */ }
     }, 800);
 
     window.addEventListener('popstate', function () { lastHref = ''; });

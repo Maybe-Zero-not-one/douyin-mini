@@ -211,3 +211,13 @@ introduced support for "browser_specific_settings.gecko.data_collection_permissi
 | 直播站净化补扫 | 礼物栏/特效/横幅由播放器插件延迟挂载且整块重渲染，MutationObserver 盯不到，标记被冲掉 | 直播站单独挂 1.5 秒低速补扫 |
 
 测试脚本同时修了两处"假失败"：档位是持久化的（起手不一定是 lite），换成按当前档推下一档；`MODES` 是四档（off/lite/theater/zen），模数写 3 会推出错误期望。
+
+## 版本记录 · 0.1.5
+
+| 改动 | 起因 | 做法 |
+| --- | --- | --- |
+| 每个减法都有独立开关 | 用户要"所有修改都能手动调" | settings 扩到 16 个 flag；popup 按「界面 / 评论 / 直播 / 其他」四组渲染（S.SWITCHES 单一事实源） |
+| 搜索框在切档时"时中时右" | 位移靠 JS 量：换档那一刻 layout 还没稳，量到旧位置；且页面上有 2 个 live-avatar（一个在视口外），挑错就把搜索框推出屏 | 彻底放弃测量：`dyj-search-right` 用纯 CSS 绝对定位（`right: 46px`，46 + header 的 padding-right 16 = 距右缘 62） |
+| /video/ 页评论区标题行没收 | 上一版只处理弹层里的 tablist，页面版评论区没有 tablist | 新增 markCommentHead：按「全部评论 / 按热度 / 按时间」文本认，且只收到"那一行"（父级子节点 >2 就停，否则会把评论列表和输入框一起收） |
+| 直播极简布局 | 用户要"中间只留画面，右侧上方评论、下方设置" | liveClean 开关：隐主播信息条 / 关注 / 更多 / 「N 万人看过」/ 页脚；**控制条一动不动**（隐了就调不了画质音量） |
+| 直播逐项 | 之前礼物/横幅一刀切 | 拆成 liveGift / liveBanner / liveRank / liveRec 四个开关，live 是总闸 |
