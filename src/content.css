@@ -300,16 +300,16 @@ html.dyj-live-clean [data-e2e="live-chatting"] {
 
 /* 直播 · 画面铺满（只动宽度，不改比例，视频不会变形）
    抖音把播放器写死 821×569，外面是 1663 宽的壳；main.js 给中间那几层打了 data-dyj-live-wide。 */
-html.dyj-live-clean [data-dyj-live-wide] {
+html.dyj-live-fill [data-dyj-live-wide] {
   width: 100% !important;
   max-width: 100% !important;
 }
-html.dyj-live-clean video[data-dyj-live-wide] {
+html.dyj-live-fill video[data-dyj-live-wide] {
   width: 100% !important;
   height: 100% !important;
   object-fit: contain !important;
 }
-html.dyj-live-clean div[data-dyj-live-wide] {
+html.dyj-live-fill div[data-dyj-live-wide] {
   height: auto !important;
   aspect-ratio: 16 / 9;
   min-height: 0 !important;
@@ -320,3 +320,24 @@ html.dyj-live-clean [data-e2e="rooom-info-bar-anchor"] {
   display: flex !important;
   opacity: .92 !important;
 }
+
+/* 直播 · 画面铺满（裁切放大）
+   竖屏直播在 16:9 容器里用 contain 会留大片黑：按高度算，画面只有约 476px 宽。
+   cover 让画面填满容器 —— 人物明显变大，代价是上下被裁掉一点。
+   开关：popup →「直播 · 画面铺满」，关掉回到 contain（完整画面 + 两侧留黑）。 */
+/* 放大用 scale，不用 cover：
+   cover 会把 480×848 的竖屏按 1348×846 的容器撑满 —— 相当于放大 2.8 倍，只剩一张脸。
+   这里保留完整比例（contain），再按 --dyj-live-zoom 温和放大，超出部分由外层 overflow:hidden 裁掉。
+   2.4 倍 ≈ 画面宽度基本顶到容器（1348），上下各裁 30% 左右；想更保守就把 --dyj-live-zoom 调小。 */
+html.dyj-live-fill video[data-dyj-live-wide] {
+  object-fit: contain !important;
+  transform: scale(var(--dyj-live-zoom, 2.4)) !important;
+  transform-origin: center center !important;
+}
+html.dyj-live-fill [data-dyj-live-wide] {
+  background: #000 !important;
+  overflow: hidden !important;
+}
+
+
+

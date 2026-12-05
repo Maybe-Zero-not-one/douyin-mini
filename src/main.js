@@ -73,6 +73,7 @@
     root.classList.toggle('dyj-live-rank', lv && state.liveRank);
     root.classList.toggle('dyj-live-rec', lv && state.liveRec);
     root.classList.toggle('dyj-live-clean', lv && state.liveClean);
+    root.classList.toggle('dyj-live-fill', lv && state.liveFill);
 
     if (!on) {
       clearMarks();
@@ -490,8 +491,26 @@
         attr(el, 'data-dyj-live-rec', true);
       });
     }
-    if (state.liveClean) {
-      // 极简布局：中间只留画面，右侧留评论/设置。
+    // 画面铺满 / 放大（与 liveClean 解耦：只想放大、不想极简也能用）。
+    // 抖音给播放器写死 821×569，外面套 1663 宽的壳 —— 先给 video 与"还没够宽"的祖先打标记，
+    // CSS 用 aspect-ratio 把容器撑开；放大靠 video 的 transform: scale(--dyj-live-zoom)。
+    if (state.liveFill) {
+      var v = q('video');
+      if (v) {
+        var n = v.parentElement;
+        var guard = 0;
+        while (n && guard < 5) {
+          var r = n.getBoundingClientRect();
+          if (r.width > window.innerWidth * 0.6) break;
+          attr(n, 'data-dyj-live-wide', true);
+          n = n.parentElement;
+          guard++;
+        }
+        attr(v, 'data-dyj-live-wide', true);
+      }
+    }
+
+    if (state.liveClean) {      // 极简布局：中间只留画面，右侧留评论/设置。
       // 左上角那条「头像 + 昵称」**保留**（要看得见主播是谁），只收掉关注按钮和"更多"；
       // 控制条（画质/音量/全屏）一律不动 —— 隐了就调不了。
       qa('[data-e2e="live-followbutton"],[data-e2e="live-follow-button"]').forEach(function (el) {
@@ -865,3 +884,4 @@
     }, { once: true });
   }
 })();
+

@@ -260,3 +260,13 @@ introduced support for "browser_specific_settings.gecko.data_collection_permissi
 3. 只能靠 JS 认的（文案类：客户端 / 投稿 / 壁纸）由 `dyj-ready` 前的顶栏 `opacity:0` 兜住，标记完 120ms 淡入，600ms 无条件放行。
 
 真要再进一步，只有一条路：**把 JS 算出来的选择器清单缓存进 storage，下次用 `tabs.insertCSS` 提前注入**。但抖音的类名是哈希（今天 `RZuwF26I`、明天就变），缓存下来的选择器一改版就失效 —— 会从"轻微淡入"退化成"偶尔漏藏"，不划算，所以没做。
+
+## 版本记录 · 0.1.9
+
+| 改动 | 原因 | 做法 |
+| --- | --- | --- |
+| 直播画面还是太小 | 竖屏 480×848 放进 1348×846 的容器，`contain` 按高度算只显示约 479 宽 —— 两侧各留 434 黑边，视觉上就是"一大片空白" | 新增开关 **直播 · 画面铺满**：video 保持 `contain`（比例不变形）+ `transform: scale(--dyj-live-zoom)`，外层 `overflow:hidden` 裁掉溢出。默认 2.4 倍 ≈ 1160 宽，几乎顶到 1348 |
+| 为什么不用 `object-fit: cover` | 试过：cover 按容器比例放大 = 2.8 倍，整屏只剩一张脸，构图全没了 | scale 是"可控倍率"，想保守调小变量即可（1.8 ≈ 862 宽，2.4 ≈ 1160 宽） |
+| 铺满与极简解耦 | 之前 `data-dyj-live-wide` 只在 liveClean 下打，lite 档放大不生效 | `liveFill` 独立分支打标记；CSS 前缀从 `html.dyj-live-clean` 改成 `html.dyj-live-fill` |
+
+**物理限制**：竖屏直播在横屏窗口里，要么裁切（放大）要么留黑（完整）。这两个选项现在是开关，默认放大。

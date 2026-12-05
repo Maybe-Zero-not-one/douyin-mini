@@ -21,29 +21,32 @@
     off: {
       nav: 'keep', topbar: false, rail: false, overlay: false, progress: false,
       cmtop: false, cmhead: false, promo: false, searchRight: false,
-      live: false, liveGift: false, liveBanner: false, liveRank: false, liveRec: false, liveClean: false
+      live: false, liveGift: false, liveBanner: false, liveRank: false, liveRec: false, liveClean: false,
+    liveFill: true, liveFill: false
     },
     lite: {
       nav: 'keep', topbar: true, rail: false, overlay: false, progress: false,
       cmtop: true, cmhead: true, promo: true, searchRight: true,
-      live: true, liveGift: true, liveBanner: true, liveRank: false, liveRec: false, liveClean: false
+      live: true, liveGift: true, liveBanner: true, liveRank: false, liveRec: false, liveClean: false,
+    liveFill: true, liveFill: true
     },
     theater: {
       nav: 'drawer', topbar: true, rail: false, overlay: true, progress: true,
       cmtop: true, cmhead: true, promo: true, searchRight: true,
-      live: true, liveGift: true, liveBanner: true, liveRank: true, liveRec: false, liveClean: false
+      live: true, liveGift: true, liveBanner: true, liveRank: true, liveRec: false, liveClean: false,
+    liveFill: true, liveFill: true
     },
     zen: {
       nav: 'hide', topbar: true, rail: true, overlay: true, progress: true,
       cmtop: true, cmhead: true, promo: true, searchRight: true,
-      live: true, liveGift: true, liveBanner: true, liveRank: true, liveRec: true, liveClean: true
+      live: true, liveGift: true, liveBanner: true, liveRank: true, liveRec: true, liveClean: true, liveFill: true
     }
   };
 
   /** 开关键。cmFold / shortcut 不属于档位，永远取默认值。 */
   var FLAGS = [
     'topbar', 'rail', 'overlay', 'progress', 'cmtop', 'cmhead', 'promo', 'searchRight',
-    'live', 'liveGift', 'liveBanner', 'liveRank', 'liveRec', 'liveClean',
+    'live', 'liveGift', 'liveBanner', 'liveRank', 'liveRec', 'liveClean', 'liveFill',
     'cmFold', 'shortcut'
   ];
 
@@ -64,6 +67,7 @@
     liveRank: false,
     liveRec: false,
     liveClean: false,
+    liveFill: true,
     cmFold: true,
     shortcut: true,
     navKeep: []
@@ -85,6 +89,7 @@
     { key: 'liveBanner', label: '直播 · 展陈横幅', hint: '直播间顶部的活动横幅' },
     { key: 'liveRank', label: '直播 · 榜单与推荐位', hint: '贡献榜、猜你喜欢' },
     { key: 'liveClean', label: '直播 · 极简布局', hint: '中间只留直播画面：顶部频道条、右下角冗余按钮收掉，右侧只留评论 + 设置' },
+    { key: 'liveFill', label: '直播 · 画面铺满', hint: '竖屏直播按容器裁切放大（object-fit: cover）—— 画面更大，但上下会被裁掉一点；关掉则完整显示、两侧留黑' },
     { key: 'shortcut', label: '快捷键', hint: 'Alt+Shift+D 开/关，Z 循环档位，S 手动显隐' }
   ];
 
@@ -163,3 +168,4 @@
     modeLabel: modeLabel
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
+

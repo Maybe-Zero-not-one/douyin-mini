@@ -27,7 +27,7 @@
   var GROUP_OF = {
     topbar: 'gUi', searchRight: 'gUi', rail: 'gUi', overlay: 'gUi', progress: 'gUi',
     cmtop: 'gComment', cmhead: 'gComment', cmFold: 'gComment',
-    live: 'gLive', liveGift: 'gLive', liveBanner: 'gLive', liveRank: 'gLive', liveClean: 'gLive',
+    live: 'gLive', liveGift: 'gLive', liveBanner: 'gLive', liveRank: 'gLive', liveClean: 'gLive', liveFill: 'gLive',
     promo: 'gMisc', shortcut: 'gMisc'
   };
 

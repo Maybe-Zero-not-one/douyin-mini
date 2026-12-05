@@ -1,6 +1,6 @@
-feat(live): 0.1.8 —— 直播画面铺满 + 左上角头像保留
+feat(live): 0.1.9 —— 直播画面放大（scale 可控），铺满与极简解耦
 
-- liveClean 下从 video 往上找窄容器打 data-dyj-live-wide，CSS 用 aspect-ratio 撑宽（821x569 -> 1348x846）
-- video 走 object-fit: contain，不拉伸
-- 不再隐 rooom-info-bar-anchor 整条，只收关注按钮；头像 31x31 保留在左上
-- DETAIL 补一节：为什么"缓存改好的界面、前端不再改"不成立，以及现有三层零闪现方案
+- 新增开关「直播 · 画面铺满」：video 保持 contain 比例 + transform: scale(2.4)，外层 overflow hidden
+- 不用 object-fit: cover（竖屏会放大 2.8 倍只剩一张脸），改可控倍率
+- data-dyj-live-wide 从 liveClean 分支移到 liveFill 分支，lite 档也能放大
+- 实测：479 宽 -> 1160 宽，两侧黑边基本消失
