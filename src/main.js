@@ -492,14 +492,31 @@
     }
     if (state.liveClean) {
       // 极简布局：中间只留画面，右侧留评论/设置。
-      // 只按语义锚点隐「主播信息条 + 页脚 + 看过人数」，
+      // 左上角那条「头像 + 昵称」**保留**（要看得见主播是谁），只收掉关注按钮和"更多"；
       // 控制条（画质/音量/全屏）一律不动 —— 隐了就调不了。
-      qa('[data-e2e="rooom-info-bar-anchor"],[data-e2e="live-room-nickname"]').forEach(function (el) {
+      qa('[data-e2e="live-followbutton"],[data-e2e="live-follow-button"]').forEach(function (el) {
         attr(el, 'data-dyj-live-hide', true);
       });
       qa('footer,[data-e2e="page-footer"]').forEach(function (el) {
         attr(el, 'data-dyj-live-hide', true);
       });
+
+      // 画面铺满：抖音给播放器写死了 821×569，外面套着 1663 宽的壳。
+      // 把 video 到"已经够宽的那一层"之间的窄容器打上 data-dyj-live-wide，
+      // CSS 用 aspect-ratio 撑开 —— 只改宽度不拉伸，视频不会变形。
+      var v = q('video');
+      if (v) {
+        var n = v.parentElement;
+        var guard = 0;
+        while (n && guard < 5) {
+          var r = n.getBoundingClientRect();
+          if (r.width > window.innerWidth * 0.6) break;
+          attr(n, 'data-dyj-live-wide', true);
+          n = n.parentElement;
+          guard++;
+        }
+        attr(v, 'data-dyj-live-wide', true);
+      }
 
       // 右上「654.8 万人看过」：只扫视口顶部 90px 内的短文本叶子
       qa('*').forEach(function (el) {

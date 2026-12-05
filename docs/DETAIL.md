@@ -241,3 +241,22 @@ introduced support for "browser_specific_settings.gecko.data_collection_permissi
 
 **保留清单（有意不动）**：`.douyin-player-controls`（刷新/播放/全屏/网页全屏）、`quality` 画质、`danmaku-setting-icon` 弹幕设置、`triple_screen_icon` 三屏、输入框。
 `live-room-audience`（在线观众数）留在评论栏头部 —— 它属于"有多少人在看"，不是推广。
+
+## 版本记录 · 0.1.8
+
+| 改动 | 起因 | 做法 |
+| --- | --- | --- |
+| 直播画面适配屏幕 | 抖音给播放器写死 821×569，外面套一层 1663 宽的壳，所以画面小小一块居中 | `liveClean` 下从 video 往上找"还没够宽"的容器（最多 5 层，超过视口 60% 就停）打 `data-dyj-live-wide`，CSS 用 `aspect-ratio: 16/9` 撑宽、video 用 `object-fit: contain`。实测 821×569 → **1348×846**，不变形（竖屏直播左右留黑是比例决定的，不是没铺满） |
+| 左上角主播头像 | 上一版把 `rooom-info-bar-anchor` 整条隐了，头像跟着没了 | 不再隐整条，只收 `live-followbutton`（关注）；`rooom-info-bar-anchor` 明确 `display:flex` + `opacity:.92` 保留。实测头像 31×31 在 (63,16) |
+
+### 关于"把改好的界面缓存下来，前端不再改"
+
+浏览器缓存的是 HTTP 响应（HTML/CSS/JS），扩展没法缓存"渲染后的 DOM"；抖音是 SPA，DOM 每次由 React 重建，把旧快照塞回去会拿不到事件、状态错乱。所以"前端一次都不改"不成立。
+
+能真正做到零闪现的三层（0.1.6 起已铺好）：
+
+1. `run_at: document_start` + CSS 文件随文档解析就生效 —— 静态规则（`data-e2e` 锚点、类名片段）**第一帧就在**，不经过 JS；
+2. `boot()` 不等 `DOMContentLoaded`，`html.dyj-on` 在首帧前挂上；
+3. 只能靠 JS 认的（文案类：客户端 / 投稿 / 壁纸）由 `dyj-ready` 前的顶栏 `opacity:0` 兜住，标记完 120ms 淡入，600ms 无条件放行。
+
+真要再进一步，只有一条路：**把 JS 算出来的选择器清单缓存进 storage，下次用 `tabs.insertCSS` 提前注入**。但抖音的类名是哈希（今天 `RZuwF26I`、明天就变），缓存下来的选择器一改版就失效 —— 会从"轻微淡入"退化成"偶尔漏藏"，不划算，所以没做。

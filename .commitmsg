@@ -1,6 +1,6 @@
-fix(live): 0.1.7 —— 礼物栏归到 liveGift 并按 e2e 精确收
+feat(live): 0.1.8 —— 直播画面铺满 + 左上角头像保留
 
-- gifts-container（1240x96 整条横栏）之前被 width>380 的尺寸过滤挡掉，且只挂在 liveClean 下
-- 改为 liveGift 统一收：gifts-container / gifts-switch / recharge-btn / task-center-entrance
-- 右上 hour-rank-entrance + 成就挑战文案归 liveRank
-- 换两个房间实测：四个礼物入口 display:none，quality / danmaku-setting 仍保留
+- liveClean 下从 video 往上找窄容器打 data-dyj-live-wide，CSS 用 aspect-ratio 撑宽（821x569 -> 1348x846）
+- video 走 object-fit: contain，不拉伸
+- 不再隐 rooom-info-bar-anchor 整条，只收关注按钮；头像 31x31 保留在左上
+- DETAIL 补一节：为什么"缓存改好的界面、前端不再改"不成立，以及现有三层零闪现方案

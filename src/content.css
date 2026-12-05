@@ -297,3 +297,26 @@ html.dyj-live-clean [class*="chat-room"],
 html.dyj-live-clean [data-e2e="live-chatting"] {
   max-width: 320px !important;
 }
+
+/* 直播 · 画面铺满（只动宽度，不改比例，视频不会变形）
+   抖音把播放器写死 821×569，外面是 1663 宽的壳；main.js 给中间那几层打了 data-dyj-live-wide。 */
+html.dyj-live-clean [data-dyj-live-wide] {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+html.dyj-live-clean video[data-dyj-live-wide] {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+}
+html.dyj-live-clean div[data-dyj-live-wide] {
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+  min-height: 0 !important;
+}
+
+/* 左上角那条「头像 + 昵称」在极简档保留；只把它的背景压淡，别抢画面 */
+html.dyj-live-clean [data-e2e="rooom-info-bar-anchor"] {
+  display: flex !important;
+  opacity: .92 !important;
+}
